@@ -7,7 +7,7 @@
 <meta name="description" content="Comptoir aide les vendeurs en ligne au Sénégal à gérer leurs commandes WhatsApp, leurs livraisons et leurs paiements Wave, Orange Money et cash au même endroit.">
 <meta property="og:title" content="Comptoir · Vos commandes en ligne, sous contrôle">
 <meta property="og:description" content="Commandes WhatsApp, boutique en ligne, livreurs et paiements : tout au même endroit, sur ton téléphone.">
-<meta property="og:image" content="https://comptoir-sn.github.io/partage.jpg">
+<meta property="og:image" content="https://comptoirsn.com/partage.jpg">
 <meta name="theme-color" content="#14213D">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -262,6 +262,14 @@ footer a:hover{color:#fff}
 .guar{display:flex;gap:14px;align-items:flex-start;max-width:760px;margin:18px auto 0;background:#E3F5EC;border:1px solid #BFE8D3;color:#0F5A3A;border-radius:22px;padding:18px 20px}
 .guar .g-ic{font-size:1.6rem;line-height:1}
 .g-line{margin:14px 0 0;color:#C9CFE0;font-weight:600;font-size:.92rem}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:30px}
+.themes figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:26px;padding:10px;overflow:hidden}
+.themes img{display:block;width:100%;aspect-ratio:390/600;object-fit:cover;object-position:top;border-radius:18px}
+.themes figcaption{padding:10px 6px 4px;color:var(--ink-2);font-size:.9rem}.themes figcaption b{display:block;color:var(--ink);font-size:1.05rem}
+@media (min-width:900px){.themes{grid-template-columns:repeat(4,1fr)}}
+.durees{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 6px}
+.durees span{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px;display:grid;gap:2px;text-align:center;font-size:.9rem;color:#C9CFE0}
+.durees b{color:#fff;font-size:1rem}.durees i{font-style:normal;font-size:.72rem;font-weight:700;color:#BFF0D6}
 </style>
 </head>
 <body>
@@ -279,7 +287,7 @@ footer a:hover{color:#fff}
       <span class="kick rv">● Pour les vendeurs en ligne au Sénégal</span>
       <h1 class="serif rv d1">Vos commandes en ligne, <em>sous contrôle.</em></h1>
       <p class="lead rv d2">Fini les commandes perdues dans WhatsApp. Colle un message, Comptoir crée la commande, suit la livraison et te dit qui a payé.</p>
-      <div class="ctas rv d3"><a class="btn saf" href="./">Créer ma boutique <span class="arr">↗</span></a><a class="btn ghost" href="./?b=kado">Voir une vraie boutique</a></div>
+      <div class="ctas rv d3"><a class="btn saf" href="./">Créer ma boutique <span class="arr">↗</span></a><a class="btn ghost" href="#comment">Voir comment ça marche</a></div>
       <div class="trust rv d3"><span><i></i>Wave, Orange Money et cash</span><span><i></i>Rien à installer</span><span><i></i>Pensé pour Dakar</span></div>
     </div>
     <div class="hv" aria-hidden="true">
@@ -386,6 +394,18 @@ footer a:hover{color:#fff}
     <div class="band-txt"><h3>Ta prochaine commande arrive.<br>Tu es prêt ?</h3><p>9 900 F par mois. Satisfait ou remboursé le premier mois.</p><a class="btn saf" href="./">Je me lance <span class="arr">↗</span></a></div></div>
 </div></section>
 
+<section class="pad" id="site" style="padding-top:20px"><div class="wrap">
+  <span class="kick rv">Offert avec Comptoir</span>
+  <h2 class="serif rv d1">Ton site de boutique, <em>prêt en 2 minutes.</em></h2>
+  <p class="sub rv d2">Dès ton inscription, choisis un des 4 thèmes, mets tes couleurs et ton logo. Tes clients commandent directement, toi tu reçois l’alerte. Pas de développeur à payer.</p>
+  <div class="themes rv d2">
+    <figure><img src="theme-eclat.jpg" alt="Thème Éclat : carrousel animé" loading="lazy"><figcaption><b>Éclat</b> Carrousel animé</figcaption></figure>
+    <figure><img src="theme-boutique.jpg" alt="Thème Boutique : bandeau à la couleur de la marque" loading="lazy"><figcaption><b>Boutique</b> Classique, à ta couleur</figcaption></figure>
+    <figure><img src="theme-marche.jpg" alt="Thème Marché : chaleureux, cartes rondes" loading="lazy"><figcaption><b>Marché</b> Mode, beauté, food</figcaption></figure>
+    <figure><img src="theme-minimal.jpg" alt="Thème Minimal : noir et blanc chic" loading="lazy"><figcaption><b>Minimal</b> Tech, bijoux</figcaption></figure>
+  </div>
+</div></section>
+
 <section class="pad" id="tarifs" style="padding-top:20px"><div class="wrap">
   <span class="kick rv">Tarifs</span>
   <h2 class="serif rv d1">Un seul prix. <em>Tout compris.</em></h2>
@@ -395,24 +415,15 @@ footer a:hover{color:#fff}
       <span class="tag">Tout compris</span>
       <div class="pro-top"><div><h3>Comptoir</h3><p class="d">Tout l’outil, sans limite, pour ta boutique</p></div>
       <div class="price"><b>9 900</b><span>FCFA par mois</span></div></div>
-      <ul><li>Ta boutique en ligne avec son lien</li><li>Commandes illimitées</li><li>Commande depuis un message WhatsApp</li><li>Suivi Wave, Orange Money et cash</li><li>Messages WhatsApp tout prêts</li><li>Livreurs et argent chez les livreurs</li><li>Alertes de nouvelles commandes</li><li>Produits sur commande et prix barrés</li><li>Export de tes ventes</li><li>Aide sur WhatsApp</li></ul>
+      <div class="durees"><span><b>1 mois</b>9 900 F</span><span><b>6 mois</b>49 500 F<i>1 mois offert</i></span><span><b>12 mois</b>99 000 F<i>2 mois offerts</i></span></div>
+      <ul><li>Ton site vitrine offert : 4 thèmes, tes couleurs, ton logo</li><li>Commandes illimitées</li><li>Commande depuis un message WhatsApp</li><li>Suivi Wave, Orange Money et cash</li><li>Messages WhatsApp tout prêts</li><li>Livreurs et argent chez les livreurs</li><li>Alertes de nouvelles commandes</li><li>Produits sur commande et prix barrés</li><li>Reçus PDF à envoyer à tes clients</li><li>Alertes de stock bas</li><li>Jusqu’à 3 assistants</li><li>Export de tes ventes</li><li>Aide sur WhatsApp</li></ul>
       <a class="btn saf" href="./">Je prends Comptoir <span class="arr">↗</span></a>
       <p class="g-line">🛡️ Satisfait ou remboursé le premier mois</p>
     </div>
   </div>
   <div class="guar rv"><span class="g-ic">🛡️</span><div><b>Satisfait ou remboursé le premier mois.</b> Si Comptoir ne te convient pas, préviens-nous sur WhatsApp avant la fin de ton premier mois : on te rend tes 9 900 F.</div></div>
+  <div class="guar rv" style="background:#FFF6EC;border-color:#FFD9B8"><span class="g-ic">🎁</span><div><b>Parraine un vendeur, gagnez 1 mois chacun.</b> Ton filleul s’inscrit avec ton code : dès son premier abonnement payé, vous recevez chacun 1 mois offert. Sans limite.</div></div>
   <p class="note rv" style="text-align:center">Sans engagement : tu arrêtes quand tu veux.</p>
-</div></section>
-
-<section class="pad" style="padding-top:10px"><div class="wrap">
-  <span class="kick rv">Déjà en ligne</span>
-  <h2 class="serif rv d1">Une vraie boutique, <em>en vrai.</em></h2>
-  <div class="case rv d2">
-    <div class="phone"><img src="store.jpg" alt="La boutique Kado ouverte sur un téléphone"></div>
-    <div><blockquote>« Kado vend ses cadeaux tech à Dakar avec Comptoir : un lien, des commandes, zéro oubli. »</blockquote>
-    <p class="who">Kado · cadeaux tech livrés partout à Dakar</p>
-    <a class="btn ink" href="./?b=kado" style="margin-top:10px">Visiter la boutique Kado <span class="arr">↗</span></a></div>
-  </div>
 </div></section>
 
 <section class="pad" id="faq" style="padding-top:20px"><div class="wrap" style="max-width:860px">
@@ -420,7 +431,10 @@ footer a:hover{color:#fff}
   <h2 class="serif rv d1">Tu te demandes <em>peut-être…</em></h2>
   <div class="faq rv d2">
     <details><summary>Et si Comptoir ne me convient pas ?</summary><p>Tu es remboursé. Préviens-nous sur WhatsApp avant la fin de ton premier mois et on te rend tes 9 900 F, sans discussion.</p></details>
-    <details><summary>Comment je paie l’abonnement ?</summary><p>Par Orange Money, directement depuis l’appli : 9 900 F par mois, avec une échéance le 5 de chaque mois. On te prévient quelques jours avant.</p></details>
+    <details><summary>Comment je paie l’abonnement ?</summary><p>Par Orange Money ou Wave, directement depuis l’appli : 9 900 F pour 1 mois, 49 500 F pour 6 mois (1 mois offert) ou 99 000 F pour 12 mois (2 mois offerts). Échéance le 5 du mois, on te prévient quelques jours avant.</p></details>
+    <details><summary>Je peux avoir un vrai site pour ma boutique ?</summary><p>Oui, c’est offert. À l’inscription, tu choisis un thème parmi 4, tes couleurs et ton logo. Tu peux tout changer quand tu veux dans Réglages.</p></details>
+    <details><summary>Mon assistant peut gérer les commandes ?</summary><p>Oui. Invite jusqu’à 3 assistants avec un code : chacun a son propre compte et gère commandes, livreurs et produits, sans voir l’abonnement ni les réglages.</p></details>
+    <details><summary>Comment marche le parrainage ?</summary><p>Partage ton code. Quand ton filleul paie son premier abonnement, vous gagnez chacun 1 mois gratuit.</p></details>
     <details><summary>Mes clients doivent-ils installer une application ?</summary><p>Non. Ils ouvrent ton lien dans leur navigateur, choisissent leurs produits et commandent. C’est tout.</p></details>
     <details><summary>Comptoir touche-t-il à mon argent ?</summary><p>Jamais. Tes clients paient directement sur ton numéro Wave ou Orange Money, ou en cash au livreur. Comptoir sert seulement à suivre qui a payé.</p></details>
     <details><summary>Il me faut un ordinateur ?</summary><p>Non. Tout se fait sur ton téléphone. Tu peux aussi l’ajouter à ton écran d’accueil comme une application.</p></details>
@@ -434,7 +448,7 @@ footer a:hover{color:#fff}
   <span class="kick rv">Comptoir</span>
   <h2 class="serif rv d1">Chaque commande <em>compte.</em></h2>
   <p class="sub rv d2" style="margin:0 auto">Ouvre ta boutique aujourd’hui, partage ton lien ce soir.</p>
-  <div class="ctas rv d3"><a class="btn saf" href="./">Créer ma boutique <span class="arr">↗</span></a><a class="btn ghost" href="./?b=kado">Voir un exemple</a></div>
+  <div class="ctas rv d3"><a class="btn saf" href="./">Créer ma boutique <span class="arr">↗</span></a><a class="btn ghost" href="#tarifs">Voir le prix</a></div>
 </div></section>
 </main>
 
@@ -443,7 +457,7 @@ footer a:hover{color:#fff}
     <div><a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#FFFFFF"/><g transform="translate(24 24) scale(.74) translate(-24 -23)"><path d="M33.81 30.39A11.5 11.5 0 1 1 33.81 15.61" fill="none" stroke="#14213D" stroke-width="7.2" stroke-linecap="round"/><path d="M15.2 29.5L11.6 41.2L21.8 34.6Z" fill="#14213D" stroke="#14213D" stroke-width="2" stroke-linejoin="round"/><circle cx="24.6" cy="23" r="4.7" fill="#FF7A1A"/></g></svg>comptoir</a>
       <p style="max-width:30ch">Vos commandes en ligne, sous contrôle. L’outil des vendeurs en ligne au Sénégal.</p></div>
     <div><h4>Produit</h4><ul><li><a href="#pourquoi">Pourquoi Comptoir</a></li><li><a href="#comment">Comment ça marche</a></li><li><a href="#tarifs">Tarifs</a></li><li><a href="#faq">Questions</a></li></ul></div>
-    <div><h4>Essayer</h4><ul><li><a href="./">Créer ma boutique</a></li><li><a href="./">Se connecter</a></li><li><a href="./?b=kado">Boutique exemple</a></li></ul></div>
+    <div><h4>Essayer</h4><ul><li><a href="./">Créer ma boutique</a></li><li><a href="./">Se connecter</a></li></ul></div>
     <div><h4>Contact</h4><ul><li><a href="https://wa.me/221786592214" target="_blank" rel="noopener">WhatsApp</a></li><li>Dakar, Sénégal</li></ul></div>
   </div>
   <div class="copy"><span>© 2026 Comptoir. Tous droits réservés.</span><span>Fait à Dakar 🇸🇳</span></div>

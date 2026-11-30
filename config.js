@@ -4,7 +4,9 @@ window.COMPTOIR_CONFIG = {
   supabaseUrl: 'https://jkwveimfpzwcktxskmnx.supabase.co',
   supabaseKey: 'sb_publishable_XSvMvoJBt5VevhQQNuT5DA_-VjcfpFc',
   shopName: 'Comptoir',
-  shopDesc: 'Cadeaux tech pour petits et grands, livrés partout à Dakar.',
+  shopDesc: 'Vos commandes en ligne, sous contrôle.',
   whatsapp: '78 659 22 14',
-  wave: ''
+  wave: '',
+  // Boutiques fermées pour l'instant : leur lien affiche « fermée pour le moment ».
+  pausedStores: ['kado']
 };
