@@ -270,6 +270,12 @@ footer a:hover{color:#fff}
 .durees{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 6px}
 .durees span{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px;display:grid;gap:2px;text-align:center;font-size:.9rem;color:#C9CFE0}
 .durees b{color:#fff;font-size:1rem}.durees i{font-style:normal;font-size:.72rem;font-weight:700;color:#BFF0D6}
+/* MAJ 13 : vraies photos de vendeuses de Dakar */
+.hv-photo{background:#E9D9C8}
+.hv-photo img{mix-blend-mode:normal;object-position:center 3%;animation:kb 14s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.03)}to{transform:scale(1.09)}}
+.st-photo img{object-position:center 45%}
+@media (prefers-reduced-motion:reduce){.hv-photo img{animation:none}}
 </style>
 </head>
 <body>
@@ -291,7 +297,7 @@ footer a:hover{color:#fff}
       <div class="trust rv d3"><span><i></i>Wave, Orange Money et cash</span><span><i></i>Rien à installer</span><span><i></i>Pensé pour Dakar</span></div>
     </div>
     <div class="hv" aria-hidden="true">
-      <div class="hv-photo"><img src="saut.jpg" alt=""></div>
+      <div class="hv-photo"><img src="boutique-916.jpg" alt="Commerçante de Dakar dans sa boutique d’habits, son téléphone à la main"></div>
       <div class="phone hv-phone"><img src="orders.jpg" alt=""></div>
       <div class="chip c1"><span class="dot" style="background:#FF7A1A">🛍</span><span><b>Nouvelle commande</b>Aïssatou · 25 000 F</span></div>
       <div class="chip c2"><span class="dot" style="background:#1FA971">✓</span><span><b>Paiement reçu</b>Orange Money · 17 500 F</span></div>
@@ -303,7 +309,7 @@ footer a:hover{color:#fff}
     <div class="fact rv"><b>2 min</b><span>pour ouvrir ta boutique en ligne</span></div>
     <div class="fact rv d1"><b>1 lien</b><span>à partager sur WhatsApp, Insta et TikTok</span></div>
     <div class="fact rv d2"><b>3 modes</b><span>de paiement suivis : Wave, OM, cash</span></div>
-    <div class="fact rv d3"><b>9 900 F</b><span>par mois, remboursé si pas satisfait</span></div>
+    <div class="fact rv d3"><b>7 jours</b><span>gratuits, puis 5 000 F par mois</span></div>
   </div></div>
   <div class="ticker" aria-hidden="true"><div class="tk-track">
     <span>🛍 Commande #1042 · Parcelles · 17 500 F</span><span>✓ Wave reçu · 12 500 F</span><span>🛵 Livrée · Ouakam</span><span>🛍 Commande #1043 · Mermoz · 28 000 F</span><span>✓ Orange Money reçu · 25 000 F</span><span>🔔 Stock bas · Lampe ciel étoilé</span><span>🛵 En route · Grand Yoff</span>
@@ -326,7 +332,7 @@ footer a:hover{color:#fff}
   <div class="shot-card photo rv">
     <div class="badge bd1"><span class="dot" style="background:#FF7A1A">!</span><span><b>Nouvelle commande</b>Aïssatou · 25 000 F</span></div>
     <div class="badge bd2"><span class="dot" style="background:#1FA971">✓</span><span><b>Paiement reçu</b>Orange Money</span></div>
-    <div class="sc-photo"><img src="kick.jpg" alt="Un vendeur ravi en voyant une nouvelle commande sur son téléphone" loading="lazy"></div>
+    <div class="sc-photo"><img src="vendeuse-comptoir.jpg" alt="Une vendeuse sourit en voyant une nouvelle commande sur son téléphone" loading="lazy"></div>
   </div>
 </div></section>
 
@@ -335,7 +341,7 @@ footer a:hover{color:#fff}
     <div><span class="kick rv" style="color:#FFB26B">Tes chiffres, en direct</span>
     <h2 class="serif rv d1">Regarde ton business <em>grandir.</em></h2>
     <p class="sub rv d2" style="color:#C9CFE0">Chaque commande, chaque paiement, chaque livraison s’additionne tout seul. Tu sais enfin combien tu gagnes.</p></div>
-    <div class="st-photo rv d2"><img src="caddie.jpg" alt="" loading="lazy"></div>
+    <div class="st-photo rv d2"><img src="soir-bilan.jpg" alt="Le soir, une vendeuse regarde sur son téléphone ce qu’elle a encaissé" loading="lazy"></div>
   </div>
   <div class="dash">
     <div class="tile big rv">
@@ -390,8 +396,8 @@ footer a:hover{color:#fff}
 </div></section>
 
 <section class="pad"><div class="wrap">
-  <div class="band rv"><div class="band-photo"><img src="trio.jpg" alt="Trois amis surexcités devant une notification sur un téléphone" loading="lazy"></div>
-    <div class="band-txt"><h3>Ta prochaine commande arrive.<br>Tu es prêt ?</h3><p>9 900 F par mois. Satisfait ou remboursé le premier mois.</p><a class="btn saf" href="./">Je me lance <span class="arr">↗</span></a></div></div>
+  <div class="band rv"><div class="band-photo"><img src="paiement-wave.jpg" alt="Une cliente paie sa commande avec son téléphone" loading="lazy"></div>
+    <div class="band-txt"><h3>Ta prochaine commande arrive.<br>Tu es prêt ?</h3><p>7 jours gratuits, puis 5 000 F par mois. Sans engagement.</p><a class="btn saf" href="./">Je me lance <span class="arr">↗</span></a></div></div>
 </div></section>
 
 <section class="pad" id="site" style="padding-top:20px"><div class="wrap">
@@ -414,14 +420,14 @@ footer a:hover{color:#fff}
     <div class="plan pro rv d1">
       <span class="tag">Tout compris</span>
       <div class="pro-top"><div><h3>Comptoir</h3><p class="d">Tout l’outil, sans limite, pour ta boutique</p></div>
-      <div class="price"><b>9 900</b><span>FCFA par mois</span></div></div>
-      <div class="durees"><span><b>1 mois</b>9 900 F</span><span><b>6 mois</b>49 500 F<i>1 mois offert</i></span><span><b>12 mois</b>99 000 F<i>2 mois offerts</i></span></div>
-      <ul><li>Ton site vitrine offert : 4 thèmes, tes couleurs, ton logo</li><li>Commandes illimitées</li><li>Commande depuis un message WhatsApp</li><li>Suivi Wave, Orange Money et cash</li><li>Messages WhatsApp tout prêts</li><li>Livreurs et argent chez les livreurs</li><li>Alertes de nouvelles commandes</li><li>Produits sur commande et prix barrés</li><li>Reçus PDF à envoyer à tes clients</li><li>Alertes de stock bas</li><li>Jusqu’à 3 assistants</li><li>Export de tes ventes</li><li>Aide sur WhatsApp</li></ul>
+      <div class="price"><b>5 000</b><span>FCFA par mois</span></div></div>
+      <div class="durees"><span><b>7 jours</b>Gratuit<i>pour essayer</i></span><span><b>1 mois</b>5 000 F</span><span><b>12 mois</b>50 000 F<i>2 mois offerts</i></span></div>
+      <ul><li>Vente rapide : une vente notée en quelques secondes</li><li>Impayés et bilan du jour à envoyer sur WhatsApp</li><li>Ton site vitrine offert : 4 thèmes, tes couleurs, ton logo</li><li>Commandes illimitées</li><li>Commande depuis un message WhatsApp</li><li>Suivi Wave, Orange Money et cash</li><li>Messages WhatsApp tout prêts</li><li>Livreurs et argent chez les livreurs</li><li>Alertes de nouvelles commandes</li><li>Produits sur commande et prix barrés</li><li>Reçus PDF à envoyer à tes clients</li><li>Alertes de stock bas</li><li>Jusqu’à 3 assistants</li><li>Export de tes ventes</li><li>Aide sur WhatsApp</li></ul>
       <a class="btn saf" href="./">Je prends Comptoir <span class="arr">↗</span></a>
-      <p class="g-line">🛡️ Satisfait ou remboursé le premier mois</p>
+      <p class="g-line">🎁 7 jours gratuits pour essayer, sans rien payer</p>
     </div>
   </div>
-  <div class="guar rv"><span class="g-ic">🛡️</span><div><b>Satisfait ou remboursé le premier mois.</b> Si Comptoir ne te convient pas, préviens-nous sur WhatsApp avant la fin de ton premier mois : on te rend tes 9 900 F.</div></div>
+  <div class="guar rv"><span class="g-ic">🎁</span><div><b>7 jours gratuits pour essayer.</b> Tu crées ton compte et tu utilises tout Comptoir pendant une semaine, sans rien payer. Ensuite, tu continues pour 5 000 F par mois si ça te plaît.</div></div>
   <div class="guar rv" style="background:#FFF6EC;border-color:#FFD9B8"><span class="g-ic">🎁</span><div><b>Parraine un vendeur, gagnez 1 mois chacun.</b> Ton filleul s’inscrit avec ton code : dès son premier abonnement payé, vous recevez chacun 1 mois offert. Sans limite.</div></div>
   <p class="note rv" style="text-align:center">Sans engagement : tu arrêtes quand tu veux.</p>
 </div></section>
@@ -430,8 +436,8 @@ footer a:hover{color:#fff}
   <span class="kick rv">Questions</span>
   <h2 class="serif rv d1">Tu te demandes <em>peut-être…</em></h2>
   <div class="faq rv d2">
-    <details><summary>Et si Comptoir ne me convient pas ?</summary><p>Tu es remboursé. Préviens-nous sur WhatsApp avant la fin de ton premier mois et on te rend tes 9 900 F, sans discussion.</p></details>
-    <details><summary>Comment je paie l’abonnement ?</summary><p>Par Orange Money ou Wave, directement depuis l’appli : 9 900 F pour 1 mois, 49 500 F pour 6 mois (1 mois offert) ou 99 000 F pour 12 mois (2 mois offerts). Échéance le 5 du mois, on te prévient quelques jours avant.</p></details>
+    <details><summary>Et si Comptoir ne me convient pas ?</summary><p>Tu as 7 jours gratuits pour essayer avant de payer quoi que ce soit. Si ça ne te convient pas, tu ne paies rien. Ensuite c’est sans engagement : tu paies mois par mois.</p></details>
+    <details><summary>Comment je paie l’abonnement ?</summary><p>Après tes 7 jours gratuits, par Orange Money ou Wave, directement depuis l’appli : 5 000 F pour 1 mois ou 50 000 F pour 12 mois (2 mois offerts). On te prévient quelques jours avant la fin.</p></details>
     <details><summary>Je peux avoir un vrai site pour ma boutique ?</summary><p>Oui, c’est offert. À l’inscription, tu choisis un thème parmi 4, tes couleurs et ton logo. Tu peux tout changer quand tu veux dans Réglages.</p></details>
     <details><summary>Mon assistant peut gérer les commandes ?</summary><p>Oui. Invite jusqu’à 3 assistants avec un code : chacun a son propre compte et gère commandes, livreurs et produits, sans voir l’abonnement ni les réglages.</p></details>
     <details><summary>Comment marche le parrainage ?</summary><p>Partage ton code. Quand ton filleul paie son premier abonnement, vous gagnez chacun 1 mois gratuit.</p></details>
@@ -444,7 +450,7 @@ footer a:hover{color:#fff}
 </div></section>
 
 <section class="pad closing"><div class="wrap">
-  <div class="cl-photo rv"><img src="casquette.jpg" alt="Une cliente stylée avec casquette et lunettes de soleil" loading="lazy"><span class="cl-chip">« Commande reçue ! »</span></div>
+  <div class="cl-photo rv"><img src="vente-cliente.jpg" alt="Une vendeuse sert une cliente dans sa boutique" loading="lazy"><span class="cl-chip">« Commande reçue ! »</span></div>
   <span class="kick rv">Comptoir</span>
   <h2 class="serif rv d1">Chaque commande <em>compte.</em></h2>
   <p class="sub rv d2" style="margin:0 auto">Ouvre ta boutique aujourd’hui, partage ton lien ce soir.</p>

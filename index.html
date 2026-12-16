@@ -7,8 +7,9 @@
 <title>Comptoir</title>
 <meta name="description" content="Comptoir : vos commandes en ligne, sous contrôle. Commandes WhatsApp, livreurs, Wave, Orange Money et cash au même endroit.">
 <meta property="og:title" content="Comptoir · Vos commandes en ligne, sous contrôle">
-<meta property="og:description" content="Commandes WhatsApp, boutique en ligne, livreurs et paiements : tout au même endroit, sur ton téléphone. 9 900 F/mois.">
+<meta property="og:description" content="Commandes WhatsApp, boutique en ligne, livreurs et paiements : tout au même endroit, sur ton téléphone. 7 jours gratuits, puis 5 000 F/mois.">
 <meta property="og:image" content="https://comptoirsn.com/partage.jpg">
+<link rel="preload" as="image" href="accueil-169.jpg" media="(max-width:899px)">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -803,6 +804,100 @@ body.storefront[data-theme="boutique"]{background:#fff}
 .pb-months button.on em{background:rgba(255,255,255,.18);color:#BFF0D6}
 .pb-ref label{font-size:.9rem;color:var(--ink-2)}
 .adm-gift{margin-top:4px;font-size:.85rem;font-weight:700;color:#5B3FD0}
+/* ---- MAJ 11 : accueil, démo, vente rapide, impayés, bilan ---- */
+@media (max-width:899px){
+  .w-photo.short.cover.wel{height:24vh;min-height:150px}
+  .w-photo.cover.wel img{object-position:center 42%}
+  .w-body.wel{margin-top:-28px}
+}
+.w-body.wel h1{font-size:clamp(2.1rem,8.6vw,3rem);margin-bottom:14px}
+.w-promise{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:10px}
+.w-promise li{display:flex;gap:12px;align-items:flex-start;color:#E9ECF2;font-size:1.02rem;line-height:1.35}
+.w-promise li span{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.09);display:grid;place-items:center;flex:none;font-size:1rem}
+.btn.w-new{min-height:64px;font-size:1.12rem;border-radius:16px;justify-content:flex-start;padding:12px 18px;gap:14px;text-align:left}
+.btn.w-new svg{width:26px;height:26px;flex:none}
+.btn.w-new small{display:block;font-weight:600;font-size:.82rem;opacity:.8;margin-top:1px}
+.w-peek{appearance:none;font:inherit;text-align:left;cursor:pointer;display:grid;gap:8px;width:100%;margin:14px 0;padding:14px 16px;border-radius:16px;background:#fff;color:var(--ink);border:0}
+.wp-tag{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mango-ink)}
+.wp-big{display:grid}.wp-big small{font-size:.8rem;color:var(--ink-2)}.wp-big b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:1.9rem;letter-spacing:-.03em;line-height:1.05}
+.wp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wp-chips i{font-style:normal;font-size:.78rem;background:var(--sable);border-radius:999px;padding:4px 9px;color:var(--ink-2)}.wp-chips b{color:var(--ink)}
+.wp-rows{display:grid;gap:2px;font-size:.88rem;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px}
+.wp-go{font-weight:800;color:var(--ink);font-size:.9rem}
+.btn.light{background:#fff;color:var(--ink);min-height:52px}
+.w-price{color:#C5CAD6;font-size:.9rem;margin:10px 0 0;text-align:center}
+.w-trial{margin:-4px 0 12px !important}.w-trial b{color:#fff}
+.demobar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 14px;font-size:.9rem}
+.demobar .btn{flex:none}
+.qs-cta{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.qs-cta .btn{min-height:52px}
+.qs-cta svg{width:18px;height:18px}
+/* Vente rapide */
+.qs{padding-bottom:6px}
+.qs-amt{background:var(--sable);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.qs-amt label{margin:0}
+.qs-amtbox{display:flex;align-items:baseline;gap:6px}
+.qs-amtbox input{border:0;background:transparent;padding:2px 0;font-family:"Bricolage Grotesque",Figtree,sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:-.03em;color:var(--ink);min-width:1.2ch;width:1.2ch;max-width:100%;outline:none;font-variant-numeric:tabular-nums}
+.qs-amtbox input:focus{outline:none}
+.qs-amtbox span{font-weight:800;font-size:1.3rem;color:var(--ink-2)}
+.qs-amt small{color:var(--ink-2);font-size:.8rem}
+.qs-prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.qs-prods button{position:relative;appearance:none;font:inherit;text-align:left;cursor:pointer;min-height:56px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 12px;display:grid;gap:1px;color:var(--ink)}
+.qs-prods button span{font-weight:700;font-size:.92rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:22px}
+.qs-prods button small{color:var(--ink-2);font-size:.8rem}
+.qs-prods button.on{border-color:var(--ink);background:var(--sable)}
+.qs-q{position:absolute;top:7px;right:8px;min-width:22px;height:22px;border-radius:11px;background:var(--mango);color:var(--ink);font-size:.8rem;display:grid;place-items:center;padding:0 6px}
+.qs-lines{border:1px solid var(--line);border-radius:14px;padding:2px 12px;margin-bottom:12px}
+.qs-line{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:.92rem}
+.qs-line:first-child{border-top:0}
+.qs-line>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qs-step{display:flex;align-items:center;gap:8px}
+.qs-step button{appearance:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;color:var(--ink)}
+.qs-lbl{font-size:.84rem;font-weight:700;color:var(--ink-2);margin:4px 0 6px}
+.qs-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.qs-seg button{appearance:none;font:inherit;cursor:pointer;min-height:58px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 6px;display:grid;gap:2px;place-content:center;text-align:center;color:var(--ink)}
+.qs-seg button b{font-size:.95rem}
+.qs-seg button small{font-size:.74rem;color:var(--ink-2)}
+.qs-seg button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.qs-seg button.on small{color:#C5CAD6}
+.qs-pm button{min-height:50px;font-weight:700}
+.qs label i,.qs .field label i{font-style:normal;font-weight:600;color:var(--ink-3);text-transform:none;letter-spacing:0}
+.qs-client{margin-top:2px}
+.qs-foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:#fff;padding:10px 16px calc(12px + env(safe-area-inset-bottom));margin:4px -16px calc(-22px - env(safe-area-inset-bottom));display:grid;gap:2px;justify-items:center;border-top:1px solid var(--line);z-index:3}
+.qs-save{min-height:58px;font-size:1.05rem;justify-content:space-between;padding:12px 18px}
+.qs-save b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:1.2rem}
+.qs-fee{color:var(--ink-2);font-size:.8rem}
+.qs-full{color:var(--ink) !important;font-size:.9rem}
+/* Impayés et bilan */
+.unpaid{border-color:#F5D9A8;background:linear-gradient(180deg,#FFF8EC,#fff 70%)}
+.up-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.up-head b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:1.35rem;color:var(--amber-ink)}
+.unpaid .row .btn{min-width:86px}
+.bilancta{appearance:none;font:inherit;cursor:pointer;width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;color:var(--ink)}
+.bilancta .bc-ic{width:40px;height:40px;border-radius:12px;background:var(--sable);display:grid;place-items:center;font-size:1.2rem;flex:none}
+.bilancta .bc-t{display:grid;flex:1;min-width:0}.bilancta small{color:var(--ink-2);font-size:.82rem}
+.bilancta .bc-go{font-size:1.6rem;color:var(--ink-3)}
+.bilancta.late{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bilancta.late small{color:#C5CAD6}.bilancta.late .bc-ic{background:rgba(255,255,255,.1)}.bilancta.late .bc-go{color:#fff}
+.bl-big{background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;display:grid;margin-bottom:10px}
+.bl-big span{font-size:.85rem;color:#C5CAD6}.bl-big small{color:#C5CAD6;font-size:.82rem}
+.bl-big b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:2.1rem;letter-spacing:-.03em;line-height:1.1}
+.bl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.bl-c{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid}
+.bl-c span{font-size:.82rem;color:var(--ink-2)}.bl-c b{font-size:1.25rem}
+.bl-c.ok{background:var(--baobab-soft);border-color:transparent}.bl-c.ok b{color:#137A50}
+.bl-c.warn{background:var(--amber-soft);border-color:transparent}.bl-c.warn b{color:var(--amber-ink)}
+.bl-h{margin:18px 0 8px;font-size:1rem}
+.subbar.trial{background:#EAF6EF;border-color:#BFE5CF;color:#11603E}
+.subbar.trial.hot{background:#FFF0E3;border-color:#FFD3B0;color:#7A3A06}
+.pb-months{grid-template-columns:repeat(2,1fr) !important}
+.w-photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.w-photo.cover video{object-position:center 0%}
+.w-photo video{display:block;background:var(--ink)}
+@media (max-width:899px){ .w-photo.cover video{object-position:center 22%} .w-photo.short.cover.wel{height:28vh} }
+@media (min-width:900px){
+  .w-photo.cover video{object-fit:contain;object-position:center;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0.000) calc(50% - 28.2vh + 0.00vh),rgba(0,0,0,0.013) calc(50% - 28.2vh + 1.33vh),rgba(0,0,0,0.049) calc(50% - 28.2vh + 2.67vh),rgba(0,0,0,0.104) calc(50% - 28.2vh + 4.00vh),rgba(0,0,0,0.175) calc(50% - 28.2vh + 5.33vh),rgba(0,0,0,0.259) calc(50% - 28.2vh + 6.67vh),rgba(0,0,0,0.352) calc(50% - 28.2vh + 8.00vh),rgba(0,0,0,0.450) calc(50% - 28.2vh + 9.33vh),rgba(0,0,0,0.550) calc(50% - 28.2vh + 10.67vh),rgba(0,0,0,0.648) calc(50% - 28.2vh + 12.00vh),rgba(0,0,0,0.741) calc(50% - 28.2vh + 13.33vh),rgba(0,0,0,0.825) calc(50% - 28.2vh + 14.67vh),rgba(0,0,0,0.896) calc(50% - 28.2vh + 16.00vh),rgba(0,0,0,0.951) calc(50% - 28.2vh + 17.33vh),rgba(0,0,0,0.987) calc(50% - 28.2vh + 18.67vh),rgba(0,0,0,1.000) calc(50% - 28.2vh + 20.00vh),rgba(0,0,0,1.000) calc(50% + 8.2vh + 0.00vh),rgba(0,0,0,0.987) calc(50% + 8.2vh + 1.33vh),rgba(0,0,0,0.951) calc(50% + 8.2vh + 2.67vh),rgba(0,0,0,0.896) calc(50% + 8.2vh + 4.00vh),rgba(0,0,0,0.825) calc(50% + 8.2vh + 5.33vh),rgba(0,0,0,0.741) calc(50% + 8.2vh + 6.67vh),rgba(0,0,0,0.648) calc(50% + 8.2vh + 8.00vh),rgba(0,0,0,0.550) calc(50% + 8.2vh + 9.33vh),rgba(0,0,0,0.450) calc(50% + 8.2vh + 10.67vh),rgba(0,0,0,0.352) calc(50% + 8.2vh + 12.00vh),rgba(0,0,0,0.259) calc(50% + 8.2vh + 13.33vh),rgba(0,0,0,0.175) calc(50% + 8.2vh + 14.67vh),rgba(0,0,0,0.104) calc(50% + 8.2vh + 16.00vh),rgba(0,0,0,0.049) calc(50% + 8.2vh + 17.33vh),rgba(0,0,0,0.013) calc(50% + 8.2vh + 18.67vh),rgba(0,0,0,0.000) calc(50% + 8.2vh + 20.00vh)),linear-gradient(180deg,rgba(0,0,0,0.000) 0.0%,rgba(0,0,0,0.013) 0.9%,rgba(0,0,0,0.049) 1.9%,rgba(0,0,0,0.104) 2.8%,rgba(0,0,0,0.175) 3.7%,rgba(0,0,0,0.259) 4.7%,rgba(0,0,0,0.352) 5.6%,rgba(0,0,0,0.450) 6.5%,rgba(0,0,0,0.550) 7.5%,rgba(0,0,0,0.648) 8.4%,rgba(0,0,0,0.741) 9.3%,rgba(0,0,0,0.825) 10.3%,rgba(0,0,0,0.896) 11.2%,rgba(0,0,0,0.951) 12.1%,rgba(0,0,0,0.987) 13.1%,rgba(0,0,0,1.000) 14.0%,rgba(0,0,0,1.000) 55.0%,rgba(0,0,0,0.987) 58.0%,rgba(0,0,0,0.951) 61.0%,rgba(0,0,0,0.896) 64.0%,rgba(0,0,0,0.825) 67.0%,rgba(0,0,0,0.741) 70.0%,rgba(0,0,0,0.648) 73.0%,rgba(0,0,0,0.550) 76.0%,rgba(0,0,0,0.450) 79.0%,rgba(0,0,0,0.352) 82.0%,rgba(0,0,0,0.259) 85.0%,rgba(0,0,0,0.175) 88.0%,rgba(0,0,0,0.104) 91.0%,rgba(0,0,0,0.049) 94.0%,rgba(0,0,0,0.013) 97.0%,rgba(0,0,0,0.000) 100.0%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,rgba(0,0,0,0.000) calc(50% - 28.2vh + 0.00vh),rgba(0,0,0,0.013) calc(50% - 28.2vh + 1.33vh),rgba(0,0,0,0.049) calc(50% - 28.2vh + 2.67vh),rgba(0,0,0,0.104) calc(50% - 28.2vh + 4.00vh),rgba(0,0,0,0.175) calc(50% - 28.2vh + 5.33vh),rgba(0,0,0,0.259) calc(50% - 28.2vh + 6.67vh),rgba(0,0,0,0.352) calc(50% - 28.2vh + 8.00vh),rgba(0,0,0,0.450) calc(50% - 28.2vh + 9.33vh),rgba(0,0,0,0.550) calc(50% - 28.2vh + 10.67vh),rgba(0,0,0,0.648) calc(50% - 28.2vh + 12.00vh),rgba(0,0,0,0.741) calc(50% - 28.2vh + 13.33vh),rgba(0,0,0,0.825) calc(50% - 28.2vh + 14.67vh),rgba(0,0,0,0.896) calc(50% - 28.2vh + 16.00vh),rgba(0,0,0,0.951) calc(50% - 28.2vh + 17.33vh),rgba(0,0,0,0.987) calc(50% - 28.2vh + 18.67vh),rgba(0,0,0,1.000) calc(50% - 28.2vh + 20.00vh),rgba(0,0,0,1.000) calc(50% + 8.2vh + 0.00vh),rgba(0,0,0,0.987) calc(50% + 8.2vh + 1.33vh),rgba(0,0,0,0.951) calc(50% + 8.2vh + 2.67vh),rgba(0,0,0,0.896) calc(50% + 8.2vh + 4.00vh),rgba(0,0,0,0.825) calc(50% + 8.2vh + 5.33vh),rgba(0,0,0,0.741) calc(50% + 8.2vh + 6.67vh),rgba(0,0,0,0.648) calc(50% + 8.2vh + 8.00vh),rgba(0,0,0,0.550) calc(50% + 8.2vh + 9.33vh),rgba(0,0,0,0.450) calc(50% + 8.2vh + 10.67vh),rgba(0,0,0,0.352) calc(50% + 8.2vh + 12.00vh),rgba(0,0,0,0.259) calc(50% + 8.2vh + 13.33vh),rgba(0,0,0,0.175) calc(50% + 8.2vh + 14.67vh),rgba(0,0,0,0.104) calc(50% + 8.2vh + 16.00vh),rgba(0,0,0,0.049) calc(50% + 8.2vh + 17.33vh),rgba(0,0,0,0.013) calc(50% + 8.2vh + 18.67vh),rgba(0,0,0,0.000) calc(50% + 8.2vh + 20.00vh)),linear-gradient(180deg,rgba(0,0,0,0.000) 0.0%,rgba(0,0,0,0.013) 0.9%,rgba(0,0,0,0.049) 1.9%,rgba(0,0,0,0.104) 2.8%,rgba(0,0,0,0.175) 3.7%,rgba(0,0,0,0.259) 4.7%,rgba(0,0,0,0.352) 5.6%,rgba(0,0,0,0.450) 6.5%,rgba(0,0,0,0.550) 7.5%,rgba(0,0,0,0.648) 8.4%,rgba(0,0,0,0.741) 9.3%,rgba(0,0,0,0.825) 10.3%,rgba(0,0,0,0.896) 11.2%,rgba(0,0,0,0.951) 12.1%,rgba(0,0,0,0.987) 13.1%,rgba(0,0,0,1.000) 14.0%,rgba(0,0,0,1.000) 55.0%,rgba(0,0,0,0.987) 58.0%,rgba(0,0,0,0.951) 61.0%,rgba(0,0,0,0.896) 64.0%,rgba(0,0,0,0.825) 67.0%,rgba(0,0,0,0.741) 70.0%,rgba(0,0,0,0.648) 73.0%,rgba(0,0,0,0.550) 76.0%,rgba(0,0,0,0.450) 79.0%,rgba(0,0,0,0.352) 82.0%,rgba(0,0,0,0.259) 85.0%,rgba(0,0,0,0.175) 88.0%,rgba(0,0,0,0.104) 91.0%,rgba(0,0,0,0.049) 94.0%,rgba(0,0,0,0.013) 97.0%,rgba(0,0,0,0.000) 100.0%);mask-composite:intersect}
+}
 </style>
 </head>
 <body>
@@ -810,7 +905,7 @@ body.storefront[data-theme="boutique"]{background:#fff}
   <aside class="side" aria-label="Navigation">
     <span id="side-logo"></span>
     <nav id="side-nav"></nav>
-    <button class="btn mango newbtn" data-new>+ Nouvelle commande</button>
+    <button class="btn mango newbtn" data-quick>+ Nouvelle commande</button>
     <div class="shopname" id="side-shop"></div>
   </aside>
   <main id="view" tabindex="-1"></main>
@@ -826,6 +921,6 @@ body.storefront[data-theme="boutique"]{background:#fff}
 
 
 <script src="config.js?v=4"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

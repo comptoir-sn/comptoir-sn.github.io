@@ -31,6 +31,9 @@ const STATUS = {
   annulee:{label:'Annulée', cls:'s-annulee'}
 };
 const MODES = {wave:'Wave', om:'Orange Money', cash:'Cash'};
+/* Offre Comptoir : 7 jours gratuits, puis 5 000 F par mois (ou 50 000 F les 12 mois) */
+const OFFER = {trial:7, price:5000, price12:50000};
+let DEMO = false;
 let S = null, sb = null, SHOP_ID = null, USER = null;
 let SNAP = {shop:'', products:{}, drivers:{}, orders:{}, remits:new Set()};
 function uid(){
@@ -199,6 +202,7 @@ function toJpegBlob(src, max=1200){
   });
 }
 async function uploadPhoto(blob, pid){
+  if(DEMO) throw new Error('DEMO');
   const path = `${SHOP_ID}/${pid}-${Date.now()}-${Math.random().toString(36).slice(2,6)}.jpg`;
   const {error} = await sb.storage.from('photos').upload(path, blob, {contentType:'image/jpeg', cacheControl:'31536000', upsert:false});
   if(error) throw error;
@@ -255,9 +259,10 @@ function errText(e){
   if(/DEJA_MEMBRE/.test(m)) return 'Ce compte est déjà assistant d’une boutique.';
   if(/A_DEJA_UNE_BOUTIQUE/.test(m)) return 'Ce compte a déjà sa propre boutique : utilise un autre email pour être assistant.';
   if(/TROP_D_ASSISTANTS/.test(m)) return '3 assistants maximum par boutique.';
-  if(/DUREE_INVALIDE/.test(m)) return 'Choisis 1, 6 ou 12 mois.';
+  if(/DUREE_INVALIDE/.test(m)) return 'Choisis 1 mois ou 12 mois.';
   if(/INTERDIT/.test(m)) return 'Action réservée au propriétaire.';
   if(/IMAGE_ILLISIBLE/.test(m)) return 'Cette image ne peut pas être lue.';
+  if(/^DEMO$/.test(m)) return 'Dans la démo, rien n’est enregistré. Crée ton compte pour ajouter tes photos.';
   if(/payload too large|exceeded the maximum|too large/i.test(m)) return 'Photo trop lourde (3 Mo maximum).';
   if(/JWT|session|not authenticated|NON_CONNECTE|refresh token/i.test(m)) return 'Ta session a expiré : reconnecte-toi.';
   if(isNetErr(e)) return 'Pas de connexion internet. Vérifie ton réseau et réessaie.';
@@ -289,6 +294,12 @@ function feeText(o){ return o.feeNote==='offerte' ? 'offerte' : o.feeNote==='liv
 function subtotal(o){ return o.items.reduce((a,i)=>a + i.price*i.qty, 0); }
 function total(o){ return subtotal(o) + (o.fee||0); }
 function due(o){ return Math.max(0, total(o) - (o.deposit?.amount||0)); }
+/* Ce que le client doit encore (0 si payé, annulé ou refusé) */
+function owed(o){ if(o.status==='annulee' || o.status==='refusee') return 0; if(o.status==='livree') return o.pay ? 0 : due(o); return due(o); }
+/* Impayé : vendu à crédit, ou paiement Wave / Orange Money annoncé mais pas encore reçu */
+function isUnpaid(o){ return owed(o) > 0 && ((o.status==='livree' && !o.pay) || o.payState==='attente' || o.payState==='a_verifier'); }
+function onSite(o){ return o.day === 'Sur place'; }
+function stOf(o){ return onSite(o) && o.status==='livree' ? {label:'Vendue', cls:'s-livree'} : STATUS[o.status]; }
 function product(id){ return S.products.find(p=>p.id===id); }
 function zone(id){ return S.zones.find(z=>z.id===id); }
 function driver(id){ return S.drivers.find(d=>d.id===id); }
@@ -313,6 +324,7 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('sh
 function log(o, label){ o.history.push({t:Date.now(), label}); }
 function payInfo(o){
   if(o.status==='annulee' || o.status==='refusee') return null;
+  if(o.status==='livree' && !o.pay) return {l:'À payer', c:'p-verif'};
   if(o.status==='livree' || due(o)===0) return {l:'Payée', c:'p-paye'};
   if(o.payState==='a_verifier') return {l:`${MODES[o.payMode]} à vérifier`, c:'p-verif'};
   if(o.payState==='attente') return {l:`${MODES[o.payMode]} attendu`, c:'p-attente'};
@@ -413,7 +425,7 @@ function nav(){
   const u = unreadCount();
   const low = lowStock().length;
   const btn = r => `<button class="tab" data-route="${r}" ${route===r?'aria-current="page"':''}>${I[r]}<span>${t(r)}</span>${r==='orders'&&u?`<span class="badge">${u}</span>`:''}${r==='products'&&low?`<span class="badge warn" aria-label="${low} en stock bas">${low}</span>`:''}</button>`;
-  $('#tabs').innerHTML = btn('today') + btn('orders') + `<button class="tab plus" data-new aria-label="Nouvelle commande">${I.plus}<span>Nouvelle commande</span></button>` + btn('drivers') + btn('products');
+  $('#tabs').innerHTML = btn('today') + btn('orders') + `<button class="tab plus" data-quick aria-label="Nouvelle commande">${I.plus}<span>Nouvelle commande</span></button>` + btn('drivers') + btn('products');
   $('#side-nav').innerHTML = ROUTES.map(([r])=>btn(r)).join('');
   $('#side-logo').innerHTML = logo(true, 34);
   $('#side-shop').textContent = S.shop.name;
@@ -433,13 +445,13 @@ function topbar(){
   return `<div class="topbar">${logo(false,32)}<div class="topactions"><button class="iconbtn bell" data-bell aria-label="Notifications${u?`, ${u} non lues`:''}">${I.bell}${u?`<span class="badge">${u}</span>`:''}</button>${SUB&&SUB.is_admin?`<button class="iconbtn patron" data-route="patron" aria-label="Tableau de bord du patron">👑</button>`:''}<button class="iconbtn" data-route="settings" aria-label="Réglages">${I.settings}</button></div></div>`;
 }
 function pagehead(title, sub){
-  return subBanner() + `<div class="pagehead"><div class="shop">${esc(S.shop.name)}</div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+  return demoBar() + subBanner() + `<div class="pagehead"><div class="shop">${esc(S.shop.name)}</div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
 }
 function paymentsToday(){
   const r = {wave:0, om:0, cash:0};
   S.orders.forEach(o=>{
     if(o.deposit?.amount && o.deposit.mode && isToday(o.deposit.at) && o.status!=='annulee'){ if(o.deposit.mode==='cash') r.cash += o.deposit.amount; else r[o.deposit.mode] += o.deposit.amount; }
-    if(o.pay && isToday(o.pay.at) && o.pay.mode!=='cash') r[o.pay.mode] += o.pay.amount;
+    if(o.pay && isToday(o.pay.at) && (o.pay.mode!=='cash' || !o.driverId)) r[o.pay.mode] += o.pay.amount;
   });
   (S.remitsLog||[]).forEach(x=>{ if(isToday(x.t)) r.cash += x.amount; });
   return r;
@@ -473,12 +485,14 @@ function viewToday(){
           <span class="mchip">Cash reçu<b class="num">${F(pay.cash)}</b></span>
         </div>
       </div>
-      <button class="btn mango block" data-new>${I.wa} Coller un message WhatsApp</button>
+      <div class="qs-cta"><button class="btn mango" data-quick>${I.plus} Vente rapide</button><button class="btn ghost" data-new>${I.wa} Message WhatsApp</button></div>
       <div class="kpis">
         <button class="kpi" data-route="orders" data-filter="nouvelle"><span class="ic" style="background:var(--mango-soft);color:var(--mango-ink)">${I.clock}</span><b class="num">${c('nouvelle')}</b><span>À confirmer</span></button>
         <button class="kpi" data-route="orders" data-filter="livraison"><span class="ic" style="background:var(--bissap-soft);color:var(--bissap)">${I.drivers}</span><b class="num">${c('livraison')}</b><span>En livraison</span></button>
-        <button class="kpi" data-route="orders" data-filter="livree"><span class="ic" style="background:var(--baobab-soft);color:var(--baobab)">${I.check}</span><b class="num">${delivToday}</b><span>Livrées aujourd’hui</span></button>
+        <button class="kpi" data-route="orders" data-filter="livree"><span class="ic" style="background:var(--baobab-soft);color:var(--baobab)">${I.check}</span><b class="num">${delivToday}</b><span>Payées aujourd’hui</span></button>
       </div>
+      ${unpaidCard()}
+      ${bilanCard()}
       <div class="card cash">
         <div class="coinstack"><span class="coin">F</span><div><h2 style="margin:0">Argent chez les livreurs</h2><div class="muted">Cash encaissé, pas encore reversé</div></div></div>
         <div class="big num" style="margin:12px 0 4px" data-count="${withDrivers}">${F(withDrivers)}</div>
@@ -506,6 +520,9 @@ function viewToday(){
 }
 
 function shopCard(){
+  if(DEMO) return `<div class="card shopcard"><h2 style="margin:0 0 6px">Ta boutique en ligne</h2>
+    <p class="muted" style="margin:0 0 10px">Avec ton compte, tu reçois un lien à partager en statut WhatsApp et en bio. Tes clients commandent eux-mêmes et tu reçois une alerte.</p>
+    <button class="btn soft block" data-auth="signup">Créer mon compte · 7 jours gratuits</button></div>`;
   const open = S.shop.open !== false;
   const nToday = S.orders.filter(o=>o.source==='boutique' && isToday(o.createdAt)).length;
   const share = `https://wa.me/?text=${encodeURIComponent(`Commandez directement sur ma boutique ${S.shop.name} : ${shopLink()}`)}`;
@@ -518,31 +535,33 @@ function shopCard(){
     <div class="row" style="margin-top:10px"><span class="muted">Commandes en ligne aujourd’hui</span><b class="num">${nToday}</b></div>
   </div>`;
 }
-const FILTERS = [['all','Toutes'],['nouvelle','À confirmer'],['confirmee','Confirmées'],['livraison','En livraison'],['livree','Livrées'],['closed','Refusées et annulées']];
+const FILTERS = [['all','Toutes'],['impaye','Impayés'],['nouvelle','À confirmer'],['confirmee','Confirmées'],['livraison','En livraison'],['livree','Terminées'],['closed','Refusées et annulées']];
 function filtered(){
   let list = S.orders.slice().sort((a,b)=>b.createdAt-a.createdAt);
   if(filter==='closed') list = list.filter(o=>o.status==='refusee'||o.status==='annulee');
+  else if(filter==='impaye') list = list.filter(isUnpaid);
   else if(filter!=='all') list = list.filter(o=>o.status===filter);
   const q = norm(query).trim();
   if(q) list = list.filter(o=>norm(o.client.name).includes(q) || phoneDigits(o.client.phone).includes(q.replace(/\D/g,'')||'§') || String(o.num).includes(q));
   return list;
 }
 function orderCard(o){
-  const st = STATUS[o.status], pi = payInfo(o);
-  const rest = (o.status==='confirmee'||o.status==='livraison'||o.status==='nouvelle') && due(o) ? ` · reste ${F(due(o))}` : '';
+  const st = stOf(o), pi = payInfo(o);
+  const rest = owed(o) ? ` · reste ${F(owed(o))}` : '';
   return `<button class="order ${o.unread?'unread':''}" data-order="${o.id}">${avatar(o.client.name)}
     <span class="n">${esc(o.client.name)}</span><span class="amt num">${F(total(o))}</span>
-    <span class="meta">#${o.num??'…'} · ${esc((o.address||zone(o.zoneId)?.name||'').split(',')[0])} · ${ago(o.createdAt)}${rest}</span><span><span class="pill ${st.cls}">${st.label}</span></span>
+    <span class="meta">#${o.num??'…'} · ${esc(onSite(o) ? 'Sur place' : (o.address||zone(o.zoneId)?.name||'').split(',')[0])} · ${ago(o.createdAt)}${rest}</span><span><span class="pill ${st.cls}">${st.label}</span></span>
     <span class="tags">${o.source==='boutique'?`<span class="src">${I.bag} Boutique</span>`:''}${pi?`<span class="pill ${pi.c}">${pi.l}</span>`:''}</span>
   </button>`;
 }
 function ordersList(){
   const list = filtered();
+  if(!list.length && filter==='impaye' && !query) return `<div class="card" style="text-align:center;padding:26px 16px">${emptyArt()}<h2 style="margin:10px 0 4px">Aucun impayé</h2><div class="muted">Personne ne te doit d’argent. Bravo !</div></div>`;
   if(!list.length) return `<div class="card" style="text-align:center;padding:26px 16px">${emptyArt()}<h2 style="margin:10px 0 4px">Rien par ici</h2><div class="muted">Colle le prochain message WhatsApp avec le bouton +, ou partage le lien de ta boutique.</div></div>`;
   return list.map(orderCard).join('');
 }
 function viewOrders(){
-  const count = k => k==='all'?S.orders.length : k==='closed'?S.orders.filter(o=>o.status==='refusee'||o.status==='annulee').length : S.orders.filter(o=>o.status===k).length;
+  const count = k => k==='all'?S.orders.length : k==='impaye'?S.orders.filter(isUnpaid).length : k==='closed'?S.orders.filter(o=>o.status==='refusee'||o.status==='annulee').length : S.orders.filter(o=>o.status===k).length;
   return pagehead('Commandes') + `
   <label class="search">${I.search}<input id="q" type="search" placeholder="Nom, numéro ou n° de commande" aria-label="Chercher une commande"></label>
   <div class="chips" role="group" aria-label="Filtrer">${FILTERS.map(([k,l])=>`<button class="chip" data-filter-chip="${k}" aria-pressed="${filter===k}">${l} · ${count(k)}</button>`).join('')}</div>
@@ -575,7 +594,7 @@ function viewDrivers(){
 
 function viewProducts(){
   const low = lowStock();
-  return pagehead('Produits', 'Le stock baisse tout seul quand une commande est confirmée.') + (S.products.length || !(SUB && SUB.is_admin) ? '' : starterCard())
+  return pagehead('Produits', 'Le stock baisse tout seul quand tu vends ou confirmes une commande.') + (S.products.length || !(SUB && SUB.is_admin) ? '' : starterCard())
   + (low.length ? `<div class="card lowcard"><h2>⚠️ Stock bas (${low.length})</h2><p class="muted" style="margin-top:0">Pense à réapprovisionner avant d’être en rupture.</p>${low.map(p=>`<div class="row"><span><b>${esc(p.name)}</b> · <span class="muted">reste ${p.stock}, alerte à ${p.min}</span></span><button class="btn small ghost" data-pedit="${p.id}">Modifier</button></div>`).join('')}</div>` : '')
   + `<div class="pgrid">` +
   S.products.map(p=>`<div class="pcard" ${p.archived?'style="opacity:.6"':''}>
@@ -598,6 +617,12 @@ function viewProducts(){
 }
 
 function viewSettings(){
+  if(DEMO) return pagehead('Réglages') + `<div class="grid">
+  <div class="card"><h2>Tu es dans la démo</h2><p class="muted" style="margin-top:0">Tout ce que tu fais ici disparaît quand tu fermes la page. Crée ton compte pour garder tes ventes, avoir ta boutique en ligne et tes réglages.</p>
+    <button class="btn mango block" data-auth="signup">Créer mon compte · 7 jours gratuits</button>
+    <button class="btn ghost block" style="margin-top:8px" data-auth="login">J’ai déjà un compte</button></div>
+  <div class="card"><h2>Zones et frais de livraison</h2><p class="muted" style="margin-top:0">Avec ton compte, tu mets ici tes vrais tarifs.</p>
+    ${S.zones.map(z=>`<div class="row"><span>${esc(z.name)}</span><b class="num" style="white-space:nowrap">${F(z.fee)}</b></div>`).join('')}</div></div>`;
   if(!isOwner()) return pagehead('Réglages') + `<div class="grid">${assistantCard()}
   <div class="card"><h2>Notifications</h2><p class="muted" style="margin-top:0">${notifState()}</p><button class="btn ghost" id="notifBtn">${I.bell} Activer les notifications</button></div>
   ${helpCard()}
@@ -672,6 +697,7 @@ function closeSheet(){ $('#sheet').classList.remove('show'); $('#overlay').class
 function sheetHead(t){ return `<div class="sheet-head"><h2 id="sheet-title">${t}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>`; }
 
 function stepper(o){
+  if(onSite(o) && o.status==='livree') return `<div class="steps ${o.pay?'ok':''}"><div class="on">Vendue</div><div class="${o.pay?'on ':''}end">${o.pay?'Payée':'À payer'}</div><div></div><div></div></div>`;
   if(o.status==='annulee') return `<div class="steps ko"><div class="on">Reçue</div><div class="on end">Annulée</div><div></div><div></div></div>`;
   const idx = {nouvelle:0, confirmee:1, livraison:2, livree:3, refusee:3}[o.status];
   const labels = ['Reçue','Confirmée','En route', o.status==='refusee'?'Refusée':'Livrée'];
@@ -681,7 +707,7 @@ function stepper(o){
 function openOrder(id, celebrate){
   const o = S.orders.find(x=>x.id===id); if(!o) return;
   if(o.unread){ o.unread = false; save(); render(); }
-  const st = STATUS[o.status], z = zone(o.zoneId), d = driver(o.driverId);
+  const st = stOf(o), z = zone(o.zoneId), d = driver(o.driverId);
   let actions = '';
   if(o.status==='nouvelle'){
     actions = `<button class="btn wa" data-msg="client" data-id="${o.id}">${I.wa} ${o.source==='boutique'?'Confirmer au client sur WhatsApp':'Demander confirmation sur WhatsApp'}</button>
@@ -698,6 +724,12 @@ function openOrder(id, celebrate){
       : `<div class="muted">Livrée ? Comment le client a payé les ${F(due(o))} restants :</div>
       <div class="paygrid"><button class="btn" data-paid="cash" data-id="${o.id}">Cash</button><button class="btn" data-paid="wave" data-id="${o.id}">Wave</button><button class="btn" data-paid="om" data-id="${o.id}">Orange Money</button></div>`)
       + `<button class="btn danger" data-act="refuse" data-id="${o.id}">Le client a refusé le colis</button>`;
+  } else if(o.status==='livree' && !o.pay){
+    const first = esc((o.client.name||'').split(' ')[0]);
+    actions = `<div class="muted">Pas encore payé. Quand ${first} paie les ${F(owed(o))} :</div>
+      <div class="paygrid"><button class="btn" data-paid="cash" data-id="${o.id}">Espèces</button><button class="btn" data-paid="wave" data-id="${o.id}">Wave</button><button class="btn" data-paid="om" data-id="${o.id}">Orange Money</button></div>
+      ${o.client.phone ? `<button class="btn wa" data-msg="credit" data-id="${o.id}">${I.wa} Relancer sur WhatsApp</button>` : ''}
+      <button class="btn danger" data-act="cancel" data-id="${o.id}">Annuler la vente</button>`;
   } else if(o.status==='livree'){
     actions = `<div class="donecheck"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="#1F9D6A"/><path d="M9 16.5l4.5 4.5L23 11.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${paidText(o)}</span></div>
       <button class="btn wa" data-msg="thanks" data-id="${o.id}">${I.wa} Remercier le client sur WhatsApp</button>`;
@@ -707,17 +739,17 @@ function openOrder(id, celebrate){
     <div class="card">
       <div class="dhead"><span class="who">${avatar(o.client.name)}<span><span class="dname">${esc(o.client.name)}</span><br><span class="muted">${esc(fmtPhone(o.client.phone)||'Pas de numéro')}</span></span></span><span class="pill ${st.cls}">${st.label}</span></div>
       <div class="muted" style="margin-top:10px">${esc(z?.name||'')}${o.address?` · ${esc(o.address)}`:''}</div>
-      <div class="muted">Livraison : ${esc((o.day||'').toLowerCase())}${d?` · avec ${esc(d.name)}`:''}</div>
+      <div class="muted">${onSite(o) ? 'Vente sur place' : `Livraison : ${esc((o.day||'').toLowerCase())}${d?` · avec ${esc(d.name)}`:''}`}</div>
       ${o.source==='boutique'?`<div style="margin-top:8px"><span class="src">${I.bag} Commandée sur ta boutique en ligne</span></div>`:''}
       ${o.note?`<div class="muted">Note : ${esc(o.note)}</div>`:''}
     </div>
     ${payBlock(o)}
     <div class="totals" style="margin-top:12px">
       ${o.items.map(i=>`<div class="row"><span>${i.qty} × ${esc(product(i.pid)?.name||i.name||'Produit supprimé')}</span><span class="num">${F(i.price*i.qty)}</span></div>`).join('')}
-      <div class="row"><span>Livraison</span><span class="num">${feeText(o)}</span></div>
+      ${onSite(o) && !o.fee ? '' : `<div class="row"><span>Livraison</span><span class="num">${feeText(o)}</span></div>`}
       <div class="row grand"><span>Total</span><span class="num">${F(total(o))}</span></div>
       ${o.deposit?.amount?`<div class="row"><span>Acompte ${MODES[o.deposit.mode]||''}</span><span class="num">− ${F(o.deposit.amount)}</span></div>`:''}
-      ${o.status!=='livree'&&o.status!=='annulee'&&o.status!=='refusee'?`<div class="row grand" style="color:var(--indigo)"><span>Reste à encaisser</span><span class="num">${F(due(o))}</span></div>`:''}
+      ${owed(o)>0?`<div class="row grand" style="color:var(--indigo)"><span>Reste à encaisser</span><span class="num">${F(owed(o))}</span></div>`:''}
     </div>
     <div class="actions">${actions}${o.status!=='annulee'&&o.status!=='refusee'?`<button class="btn ghost" data-receipt="${o.id}">🧾 Reçu PDF pour le client</button>`:''}</div>
     <h3 style="margin:20px 0 6px;font-size:1rem">Historique</h3>
@@ -756,6 +788,10 @@ function messageFor(kind, o){
   if(kind==='driver'){
     const z = zone(o.zoneId);
     return `Course ${S.shop.name} #${o.num??'…'}\nClient : ${o.client.name}, ${fmtPhone(o.client.phone)}\nAdresse : ${o.address||z?.name||''}\nColis : ${itemsText(o)}\nÀ encaisser : ${F(due(o))} (cash, Wave ou Orange Money)\nMerci !`;
+  }
+  if(kind==='credit'){
+    const nums = [phoneOk(S.shop.wave)?`Wave au ${fmtPhone(S.shop.wave)}`:'', phoneOk(S.shop.om)?`Orange Money au ${fmtPhone(S.shop.om)}`:''].filter(Boolean).join(' ou ');
+    return `Bonjour ${first} 👋 Petit rappel de ${S.shop.name} : il reste ${F(owed(o))} à régler pour votre achat #${o.num??'…'}.${nums?`\nVous pouvez payer par ${nums}.`:''}\nMerci beaucoup !`;
   }
   if(kind==='payreminder'){
     const num = o.payMode==='om' ? S.shop.om : S.shop.wave;
@@ -919,6 +955,242 @@ function bindNew(){
   });
 }
 
+/* ===================== Accueil avant connexion ===================== */
+function welcomeHTML(){
+  return `<h1>Tes ventes, <em>sous contrôle.</em></h1>
+    <ul class="w-promise">
+      <li><span aria-hidden="true">⚡</span>Note une vente ou une commande en quelques secondes.</li>
+      <li><span aria-hidden="true">💰</span>Vois ce que tu as encaissé aujourd’hui : Wave, Orange Money, espèces.</li>
+      <li><span aria-hidden="true">🔔</span>Plus d’oubli : impayés et livraisons suivis pour toi.</li>
+    </ul>
+    <button type="button" class="btn mango block w-new" data-demo="new">${I.plus}<span>Nouvelle commande<small>Essaie tout de suite, sans compte</small></span></button>
+    <button type="button" class="w-peek" data-demo="today" aria-label="Voir la journée exemple dans la démo">
+      <span class="wp-tag">Exemple : la journée d’Awa</span>
+      <span class="wp-big"><small>Encaissé aujourd’hui</small><b class="num">20 500 F</b></span>
+      <span class="wp-chips"><i>Wave <b>7 000</b></i><i>Orange Money <b>10 000</b></i><i>Espèces <b>3 500</b></i></span>
+      <span class="wp-rows"><span>🛵 1 commande en livraison</span><span>⏳ 2 impayés · 8 500 F</span></span>
+      <span class="wp-go">Voir la démo ›</span>
+    </button>
+    <button type="button" class="btn light block" data-auth="signup">Créer mon compte · ${OFFER.trial} jours gratuits</button>
+    <p class="w-price">${OFFER.trial} jours gratuits, puis ${F(OFFER.price)} par mois. Sans engagement.</p>
+    <div class="auth-links"><button type="button" class="linkbtn" data-auth="login">J’ai déjà un compte</button><a class="linkbtn" href="presentation.html">En savoir plus</a></div>`;
+}
+
+/* ===================== Démo sans compte : rien n'est enregistré ===================== */
+function demoData(){
+  const now = Date.now(), sod = new Date().setHours(0,0,0,0);
+  const T = min => Math.max(sod + 60000, now - min*60000);
+  const zones = [
+    {id:'z1', name:'Plateau, Médina, Fann', fee:1500, kw:['plateau','medina','fann']},
+    {id:'z2', name:'Mermoz, Sacré-Cœur, Liberté, Ouakam', fee:2000, kw:['mermoz','sacre coeur','liberte','ouakam','almadies','yoff']},
+    {id:'z3', name:'Parcelles, Grand Yoff, Cambérène', fee:2000, kw:['parcelles','grand yoff','camberene']},
+    {id:'z4', name:'Pikine, Guédiawaye, Keur Massar', fee:2500, kw:['pikine','guediawaye','keur massar']}];
+  const P = (id, name, price, stock, min, sort) => ({id, name, price, stock, min, kw:[norm(name).split(' ')[0]], img:'', archived:false, sort});
+  const products = [P('dp1','Savon au karité',2500,24,5,1), P('dp2','Beurre de karité 250 g',3500,12,4,2), P('dp3','Huile de coco',2000,3,4,3),
+    P('dp4','Thiouraye (sachet)',1500,40,8,4), P('dp5','Encens (pot)',5000,8,3,5), P('dp6','Gommage au café',3000,15,4,6)];
+  const pn = id => products.find(p=>p.id===id);
+  const it = (id, q) => ({pid:id, name:pn(id).name, qty:q, price:pn(id).price});
+  const base = {zoneId:'', address:'', fee:0, feeNote:'', deposit:{amount:0, mode:'', at:null}, day:'Sur place', driverId:null, pay:null, stockOut:true, note:'', source:'whatsapp', payState:'cod', payMode:'cash', unread:false, alert:null};
+  const O = (num, t, name, phone, items, x) => Object.assign({}, base, {id:'do'+num, num, createdAt:t, client:{name, phone}, items, history:[{t, label:'Commande reçue'}]}, x);
+  const orders = [
+    O(1, sod - 5*3600000, 'Fatou Sow', '77 000 00 21', [it('dp6',2)], {status:'livree', payState:'attente', history:[{t:sod - 5*3600000, label:'Vente sur place, 6 000 F à payer plus tard'}]}),
+    O(2, T(300), 'Client sur place', '', [it('dp5',2)], {status:'livree', pay:{mode:'om', amount:10000, at:T(300)}, payState:'paye', payMode:'om'}),
+    O(3, T(180), 'Coumba Ba', '77 000 00 22', [it('dp1',1)], {status:'livree', payState:'attente'}),
+    O(4, T(130), 'Aïssatou Diop', '77 000 00 23', [it('dp6',1), it('dp4',1)], {status:'livree', zoneId:'z1', address:'Médina, rue 11', fee:1500, day:'Aujourd’hui', driverId:'dd1', pay:{mode:'cash', amount:6000, at:T(40)}}),
+    O(5, T(70), 'Mariama Ndiaye', '77 000 00 24', [it('dp2',1)], {status:'livree', pay:{mode:'cash', amount:3500, at:T(70)}, payState:'paye'}),
+    O(6, T(50), 'Khady Sarr', '77 000 00 25', [it('dp5',1)], {status:'livraison', zoneId:'z2', address:'Mermoz, près de la pharmacie', fee:2000, day:'Aujourd’hui', driverId:'dd1'}),
+    O(7, T(25), 'Client sur place', '', [it('dp1',2), it('dp3',1)], {status:'livree', pay:{mode:'wave', amount:7000, at:T(25)}, payState:'paye', payMode:'wave'}),
+    O(8, T(12), 'Ndèye Fall', '77 000 00 26', [it('dp2',2)], {status:'nouvelle', zoneId:'z3', address:'Parcelles U17', fee:2000, day:'Aujourd’hui', stockOut:false, unread:true})];
+  return {shop:{id:'demo', slug:'demo', name:'Awa Beauté', desc:'Cosmétiques naturels', whatsapp:'77 000 00 01', wave:'77 000 00 01', om:'77 000 00 01', open:true, theme:'boutique', color1:'#14213D', color2:'#FF7A1A', logo:'', tagline:''},
+    zones, products, drivers:[{id:'dd1', name:'Modou', phone:'77 000 00 11', cash:6000, remits:[]}], orders, remitsLog:[], welcomed:true};
+}
+function startDemo(what){
+  DEMO = true; S = demoData(); ROLE = 'owner'; SUB = null; SHOP_ID = null; USER = null;
+  document.body.classList.add('demo-mode');
+  $('#welcome').classList.remove('show', 'tpw');
+  route = 'today'; filter = 'all'; render(); window.scrollTo(0,0);
+  if(what==='new') setTimeout(()=>openQuick(true), 120);
+}
+function demoBar(){
+  return DEMO ? `<div class="demobar"><span>👀 <b>Démo</b> : essaie tout, rien n’est enregistré.</span><button class="btn small mango" data-auth="signup">Créer mon compte</button></div>` : '';
+}
+
+/* ---------- Vente rapide (mode comptoir) : le montant, le statut, et c'est noté ---------- */
+let QD = null;
+function topProducts(){
+  const since = Date.now() - 30*864e5, n = {};
+  S.orders.forEach(o=>{ if(o.createdAt > since && o.status!=='annulee') o.items.forEach(i=>{ if(i.pid) n[i.pid] = (n[i.pid]||0) + i.qty; }); });
+  return S.products.filter(p=>!p.archived).sort((a,b)=>(n[b.id]||0) - (n[a.id]||0) || (a.sort||0) - (b.sort||0)).slice(0, 8);
+}
+function qSum(){ return QD.items.reduce((a,i)=>a + (product(i.pid)?.price||0)*i.qty, 0); }
+function qAmount(){ return QD.manual ? (Number(QD.amount)||0) : qSum(); }
+function qFee(){ return QD.st==='livrer' ? (zone(QD.zoneId)?.fee||0) : 0; }
+function openQuick(focus){
+  const m = getKey('comptoir-qmode');
+  QD = {items:[], amount:'', manual:false, st:'paye', mode:MODES[m] ? m : 'cash', name:'', phone:'', zoneId:S.zones[0]?.id||'', address:'', note:''};
+  renderQuick(focus !== false);
+}
+function renderQuick(focus){
+  const tops = topProducts(), amt = qAmount(), fee = qFee(), need = QD.st!=='paye';
+  const lines = QD.items.filter(i=>product(i.pid));
+  const seg = (k, l, sub) => `<button type="button" class="${QD.st===k?'on':''}" data-qst="${k}" aria-pressed="${QD.st===k}"><b>${l}</b><small>${sub}</small></button>`;
+  const pm = (k, l) => `<button type="button" class="${QD.mode===k?'on':''}" data-qmode="${k}" aria-pressed="${QD.mode===k}">${l}</button>`;
+  const opt = t => `<i>${t}</i>`;
+  openSheet(sheetHead('Nouvelle commande') + `
+  <form id="quickForm" class="qs" novalidate>
+    <div class="qs-amt">
+      <label for="qAmt">Montant</label>
+      <div class="qs-amtbox"><input id="qAmt" type="text" inputmode="numeric" autocomplete="off" value="${amt ? amt.toLocaleString('fr-FR') : ''}" placeholder="0"><span>F</span></div>
+      <small>${lines.length ? (QD.manual && amt!==qSum() ? 'Prix changé à la main : la différence apparaît sur la commande' : 'Calculé avec les articles') : tops.length ? 'Tape le montant, ou touche les articles vendus' : 'Tape le montant de la vente'}</small>
+    </div>
+    ${tops.length ? `<div class="qs-prods" role="group" aria-label="Articles">${tops.map(p=>{ const q = (QD.items.find(i=>i.pid===p.id)||{}).qty; return `<button type="button" class="${q?'on':''}" data-qadd="${p.id}"><span>${esc(p.name)}</span><small class="num">${F(p.price)}</small>${q?`<b class="qs-q num">${q}</b>`:''}</button>`; }).join('')}</div>` : ''}
+    ${lines.length ? `<div class="qs-lines">${lines.map(i=>`<div class="qs-line"><span>${esc(product(i.pid).name)}</span><span class="qs-step"><button type="button" data-qdec="${i.pid}" aria-label="Un de moins">−</button><b class="num">${i.qty}</b><button type="button" data-qadd="${i.pid}" aria-label="Un de plus">+</button></span><span class="num">${F(product(i.pid).price*i.qty)}</span></div>`).join('')}</div>` : ''}
+    <div class="qs-lbl">Statut</div>
+    <div class="qs-seg">${seg('paye','✅ Payé','maintenant')}${seg('credit','⏳ À payer','plus tard')}${seg('livrer','🛵 À livrer','avec un livreur')}</div>
+    ${QD.st==='paye' ? `<div class="qs-lbl">Payé par</div><div class="qs-seg qs-pm">${pm('cash','Espèces')}${pm('wave','Wave')}${pm('om','Orange Money')}</div>` : ''}
+    <div class="two qs-client">
+      <div class="field"><label for="qName">Client ${need?'':opt('facultatif')}</label><input id="qName" type="text" autocomplete="off" value="${esc(QD.name)}" placeholder="${need?'Nom du client':'Ex. : Fatou'}"></div>
+      <div class="field"><label for="qPhone">Téléphone ${QD.st==='livrer'?'':opt('facultatif')}</label><input id="qPhone" type="tel" inputmode="tel" value="${esc(QD.phone)}" placeholder="77 123 45 67"></div>
+    </div>
+    ${QD.st==='livrer' ? `<div class="field"><label for="qZone">Zone de livraison</label><select id="qZone">${S.zones.map(z=>`<option value="${z.id}" ${QD.zoneId===z.id?'selected':''}>${esc(z.name)} (${F(z.fee)})</option>`).join('')}</select></div>
+      <div class="field"><label for="qAddr">Adresse, repère ${opt('facultatif')}</label><input id="qAddr" type="text" value="${esc(QD.address)}" placeholder="Ex. : Mermoz, en face de la pharmacie"></div>`
+    : `<div class="field"><label for="qNote">Note ${opt('facultatif')}</label><input id="qNote" type="text" value="${esc(QD.note)}" placeholder="Ex. : taille M, couleur noire"></div>`}
+    <p class="warn" id="qErr" hidden></p>
+    <div class="qs-foot">
+      <button class="btn mango block qs-save" type="submit"><span>${QD.st==='paye'?'Enregistrer la vente':QD.st==='credit'?'Enregistrer, à payer':'Enregistrer, à livrer'}</span><b class="num" id="qTot">${F(amt+fee)}</b></button>
+      ${fee ? `<small class="qs-fee">dont livraison ${F(fee)}</small>` : ''}
+      <button type="button" class="linkbtn qs-full" data-new>Coller plutôt un message WhatsApp</button>
+    </div>
+  </form>`);
+  bindQuick();
+  if(focus && !lines.length){ const i = $('#qAmt'); if(i) setTimeout(()=>{ try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } }, 80); }
+}
+function readQuick(){
+  const v = id => { const e = $('#'+id); return e ? e.value.trim() : undefined; };
+  [['name','qName'],['phone','qPhone'],['address','qAddr'],['note','qNote'],['zoneId','qZone']].forEach(([k,id])=>{ const x = v(id); if(x !== undefined) QD[k] = x; });
+}
+function rerenderQuick(){ readQuick(); const y = $('#sheet').scrollTop; renderQuick(false); $('#sheet').scrollTop = y; }
+function fitAmt(i){ const v = i.value || i.placeholder || '0'; i.style.width = Math.max(1.2, v.replace(/\s/g,'').length + .35*(v.length - v.replace(/\s/g,'').length) + .25) + 'ch'; }
+function bindQuick(){
+  const amt = $('#qAmt'); fitAmt(amt);
+  $('#quickForm .qs-amt').addEventListener('click', e=>{ if(e.target!==amt) amt.focus(); });
+  amt.addEventListener('input', ()=>{
+    const d = amt.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,8);
+    QD.manual = true; QD.amount = d;
+    amt.value = d ? Number(d).toLocaleString('fr-FR') : ''; fitAmt(amt);
+    const t = $('#qTot'); if(t) t.textContent = F(qAmount() + qFee());
+  });
+  document.querySelectorAll('#quickForm [data-qadd]').forEach(b=>b.addEventListener('click', ()=>{
+    const it = QD.items.find(i=>i.pid===b.dataset.qadd); if(it) it.qty++; else QD.items.push({pid:b.dataset.qadd, qty:1});
+    QD.manual = false; rerenderQuick(); }));
+  document.querySelectorAll('#quickForm [data-qdec]').forEach(b=>b.addEventListener('click', ()=>{
+    const it = QD.items.find(i=>i.pid===b.dataset.qdec); if(it){ it.qty--; if(it.qty <= 0) QD.items = QD.items.filter(i=>i!==it); }
+    QD.manual = false; rerenderQuick(); }));
+  document.querySelectorAll('#quickForm [data-qst]').forEach(b=>b.addEventListener('click', ()=>{ QD.st = b.dataset.qst; rerenderQuick(); }));
+  document.querySelectorAll('#quickForm [data-qmode]').forEach(b=>b.addEventListener('click', ()=>{ QD.mode = b.dataset.qmode; rerenderQuick(); }));
+  const zs = $('#qZone'); if(zs) zs.addEventListener('change', ()=>rerenderQuick());
+  $('#quickForm').addEventListener('submit', saveQuick);
+}
+async function saveQuick(e){
+  e.preventDefault(); readQuick();
+  const err = $('#qErr'), fail = (m, sel) => { err.textContent = m; err.hidden = false; const el = sel && $(sel); if(el) el.focus(); };
+  const amt = qAmount(), st = QD.st, paidNow = st==='paye';
+  if(!(amt > 0)) return fail(S.products.some(p=>!p.archived) ? 'Tape le montant, ou touche un article.' : 'Tape le montant de la vente.', '#qAmt');
+  if(!paidNow && !QD.name) return fail(st==='credit' ? 'Ajoute le nom du client : tu sauras qui te doit de l’argent.' : 'Ajoute le nom du client à livrer.', '#qName');
+  if(QD.phone && !phoneOk(QD.phone)) return fail('Le numéro doit avoir 9 chiffres et commencer par 70, 75, 76, 77 ou 78.', '#qPhone');
+  if(st==='livrer' && !QD.phone) return fail('Ajoute le téléphone : le livreur doit pouvoir appeler le client.', '#qPhone');
+  const now = Date.now(), fee = qFee();
+  let items = QD.items.filter(i=>product(i.pid)).map(i=>({pid:i.pid, name:product(i.pid).name, qty:i.qty, price:product(i.pid).price}));
+  const sum = items.reduce((a,i)=>a + i.price*i.qty, 0);
+  if(!items.length) items = [{pid:null, name:'Vente', qty:1, price:amt}];
+  else if(amt !== sum) items.push({pid:null, name: amt < sum ? 'Remise' : 'Supplément', qty:1, price: amt - sum});
+  const how = QD.mode==='cash' ? 'en espèces' : 'par ' + MODES[QD.mode];
+  const o = {id:uid(), num:null, createdAt:now, client:{name:QD.name || 'Client sur place', phone:QD.phone ? fmtPhone(QD.phone) : ''},
+    zoneId: st==='livrer' ? QD.zoneId : '', address: st==='livrer' ? QD.address : '', items, fee, feeNote:'',
+    deposit:{amount:0, mode:'', at:null}, day: st==='livrer' ? 'Aujourd’hui' : 'Sur place',
+    status: st==='livrer' ? 'confirmee' : 'livree', driverId:null, pay: paidNow ? {mode:QD.mode, amount:amt, at:now} : null,
+    stockOut:false, note: st==='livrer' ? '' : QD.note, source:'whatsapp',
+    payState: paidNow ? 'paye' : st==='credit' ? 'attente' : 'cod', payMode: paidNow ? QD.mode : 'cash', unread:false, alert:null,
+    history:[{t:now, label: paidNow ? `Vente sur place, ${F(amt)} payés ${how}` : st==='credit' ? `Vente sur place, ${F(amt)} à payer plus tard` : 'Commande enregistrée, à livrer'}]};
+  if(items.some(i=>product(i.pid))){ stockWatch(()=>stockOut(o, 1)); o.stockOut = true; }
+  if(paidNow) setKey('comptoir-qmode', QD.mode);
+  if(DEMO) o.num = S.orders.reduce((a,x)=>Math.max(a, x.num||0), 0) + 1;
+  const b = $('#quickForm .qs-save'); if(b) b.disabled = true;
+  S.orders.push(o);
+  const ok = await flush();
+  closeSheet(); render();
+  if(paidNow) coins();
+  const what = paidNow ? `Vente enregistrée : ${F(amt)} ${how}` : st==='credit' ? `Noté : ${o.client.name} te doit ${F(amt)}` : `Commande #${o.num??'…'} à livrer`;
+  toast(ok ? what : 'Gardé ici, envoi dès que le réseau revient');
+  if(st==='livrer') openOrder(o.id);
+}
+
+/* ---------- Impayés et bilan du jour ---------- */
+function unpaidCard(){
+  const list = S.orders.filter(isUnpaid).sort((a,b)=>a.createdAt - b.createdAt);
+  if(!list.length) return '';
+  const sum = list.reduce((a,o)=>a + owed(o), 0);
+  return `<div class="card unpaid">
+    <div class="up-head"><h2 style="margin:0">Impayés</h2><b class="num">${F(sum)}</b></div>
+    <p class="muted" style="margin:2px 0 4px">${list.length} client${list.length>1?'s te doivent':' te doit'} encore de l’argent.</p>
+    ${list.slice(0,3).map(o=>`<div class="row"><span class="who">${avatar(o.client.name)}<span><b>${esc(o.client.name)}</b><br><span class="muted">${ago(o.createdAt)}</span></span></span><button class="btn small soft" data-order="${o.id}"><span class="num">${F(owed(o))}</span></button></div>`).join('')}
+    <button class="btn small ghost block" style="margin-top:8px" data-route="orders" data-filter="impaye">${list.length>3?`Voir les ${list.length} impayés`:'Voir les impayés'}</button>
+  </div>`;
+}
+function bilanCard(){
+  const late = new Date().getHours() >= 18;
+  return `<button class="bilancta ${late?'late':''}" data-bilan><span class="bc-ic" aria-hidden="true">📊</span><span class="bc-t"><b>${late?'Ta journée est finie ? Ton bilan est prêt':'Bilan du jour'}</b><small>Ventes, argent reçu, impayés, livraisons à suivre</small></span><span class="bc-go" aria-hidden="true">›</span></button>`;
+}
+function dayStats(){
+  const today = S.orders.filter(o=>isToday(o.createdAt) && o.status!=='annulee' && o.status!=='refusee');
+  const pay = paymentsToday();
+  const unpaid = S.orders.filter(isUnpaid).sort((a,b)=>a.createdAt - b.createdAt);
+  const todo = S.orders.filter(o=>o.status==='nouvelle' || o.status==='confirmee' || o.status==='livraison').sort((a,b)=>a.createdAt - b.createdAt);
+  return {today, sales:today.reduce((a,o)=>a + total(o), 0), pay, inHand:pay.wave + pay.om + pay.cash, unpaid, unpaidSum:unpaid.reduce((a,o)=>a + owed(o), 0), todo, withDrivers:S.drivers.reduce((a,d)=>a + d.cash, 0)};
+}
+function dayLabel(){ const d = new Date().toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}); return d.charAt(0).toUpperCase() + d.slice(1); }
+function bilanText(st){
+  const L = [`📊 Bilan du ${dayLabel().toLowerCase()} · ${S.shop.name}`, '',
+    `Ventes du jour : ${st.today.length} · ${F(st.sales)}`,
+    `Encaissé : ${F(st.inHand)} (Wave ${F(st.pay.wave)}, Orange Money ${F(st.pay.om)}, espèces ${F(st.pay.cash)})`];
+  if(st.withDrivers) L.push(`Encore chez les livreurs : ${F(st.withDrivers)}`);
+  L.push(`Impayés : ${F(st.unpaidSum)}`);
+  st.unpaid.slice(0,15).forEach(o=>L.push(`• ${o.client.name} : ${F(owed(o))}`));
+  if(st.todo.length){ L.push('', `À confirmer ou livrer : ${st.todo.length}`); st.todo.slice(0,15).forEach(o=>L.push(`• #${o.num??'…'} ${o.client.name} (${STATUS[o.status].label.toLowerCase()})`)); }
+  return L.join('\n');
+}
+function openBilan(){
+  const st = dayStats(), txt = bilanText(st);
+  openSheet(sheetHead('Bilan du jour') + `<p class="muted" style="margin-top:0">${dayLabel()}</p>
+    <div class="bl-big"><span>Ventes du jour</span><b class="num">${F(st.sales)}</b><small>${st.today.length} vente${st.today.length>1?'s':''} et commande${st.today.length>1?'s':''}</small></div>
+    <div class="bl-grid">
+      <div class="bl-c ok"><span>Encaissé</span><b class="num">${F(st.inHand)}</b></div>
+      <div class="bl-c ${st.unpaidSum?'warn':''}"><span>Impayés</span><b class="num">${F(st.unpaidSum)}</b></div>
+    </div>
+    <div class="totals">
+      <div class="row"><span>Wave</span><span class="num">${F(st.pay.wave)}</span></div>
+      <div class="row"><span>Orange Money</span><span class="num">${F(st.pay.om)}</span></div>
+      <div class="row"><span>Espèces</span><span class="num">${F(st.pay.cash)}</span></div>
+      ${st.withDrivers ? `<div class="row"><span>Encore chez les livreurs</span><span class="num">${F(st.withDrivers)}</span></div>` : ''}
+    </div>
+    <h3 class="bl-h">Qui te doit encore (${st.unpaid.length})</h3>
+    ${st.unpaid.length ? `<div class="olist">${st.unpaid.map(orderCard).join('')}</div>` : '<p class="muted">Personne : tout est payé 👏</p>'}
+    <h3 class="bl-h">À confirmer ou livrer (${st.todo.length})</h3>
+    ${st.todo.length ? `<div class="olist">${st.todo.map(orderCard).join('')}</div>` : '<p class="muted">Aucune commande en attente.</p>'}
+    <div class="actions"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${I.wa} Envoyer le bilan sur WhatsApp</a><button class="btn ghost" data-copytext="${esc(txt)}">Copier le bilan</button></div>`);
+}
+/* Le soir, le bilan s'annonce tout seul (une fois par jour) */
+function bilanWatch(){
+  if(!S || DEMO || storeMode() || new Date().getHours() < 19) return;
+  const key = `comptoir-bilan-${SHOP_ID||''}-${new Date().toDateString()}`;
+  if(getKey(key)) return;
+  if(!S.orders.some(o=>isToday(o.createdAt) || (o.pay && isToday(o.pay.at)))) return;
+  setKey(key, '1');
+  toast('📊 Ton bilan du jour est prêt : touche « Bilan du jour »');
+  try{ if('Notification' in window && Notification.permission==='granted'){ const n = new Notification(`Comptoir · ${S.shop.name}`, {body:'Ton bilan du jour est prêt : ventes, argent reçu, impayés.'}); n.onclick = () => { window.focus(); openBilan(); n.close(); }; } }catch(e){}
+  if(route==='today' && !$('#sheet').classList.contains('show')) render();
+}
+
 /* ---------- Actions ---------- */
 function stockOut(o, sign){ o.items.forEach(i=>{ const p=product(i.pid); if(p && !p.preorder) p.stock = Math.max(0, p.stock - sign*i.qty); }); }
 function act(kind, id){
@@ -936,10 +1208,12 @@ function act(kind, id){
 function paid(mode, id){
   const o = S.orders.find(x=>x.id===id); if(!o) return;
   if(mode==='prepaid'){ o.status='livree'; o.pay={mode:o.deposit?.mode||'wave', amount:0, at:Date.now()}; log(o,'Livrée (déjà payée)'); toast('Livrée !'); save(); render(); openOrder(o.id,'confetti'); return; }
-  const amount = due(o);
-  o.status='livree'; o.pay={mode, amount, at:Date.now()};
-  if(mode==='cash'){ const d = driver(o.driverId); if(d) d.cash += amount; log(o, `Livrée, ${F(amount)} en cash remis à ${d?d.name:'le livreur'}`); toast(`${F(amount)} à récupérer auprès de ${d?d.name:'du livreur'}`); }
-  else { log(o, `Livrée, payée par ${MODES[mode]}`); toast('Livrée et payée'); }
+  const amount = due(o), site = onSite(o) || o.status==='livree';
+  o.status='livree'; o.pay={mode, amount, at:Date.now()}; if(site) o.payState = 'paye';
+  const d = driver(o.driverId);
+  if(mode==='cash' && d && !site){ d.cash += amount; log(o, `Livrée, ${F(amount)} en cash remis à ${d.name}`); toast(`${F(amount)} à récupérer auprès de ${d.name}`); }
+  else if(site){ log(o, `Payée : ${F(amount)} ${mode==='cash'?'en espèces':'par '+MODES[mode]}`); toast(`Paiement de ${F(amount)} noté`); }
+  else { log(o, mode==='cash' ? `Livrée, ${F(amount)} en espèces` : `Livrée, payée par ${MODES[mode]}`); toast('Livrée et payée'); }
   save(); render(); openOrder(o.id, 'confetti');
 }
 function confirmPay(id){
@@ -961,7 +1235,7 @@ function remit(did){
 }
 function exportCsv(){
   const rows = [['Commande','Date','Client','Téléphone','Zone','Adresse','Produits','Total (F)','Acompte (F)','Mode acompte','Statut','Livreur','Payé (F)','Mode paiement']];
-  S.orders.slice().sort((a,b)=>a.num-b.num).forEach(o=>rows.push([o.num, new Date(o.createdAt).toLocaleString('fr-FR'), o.client.name, o.client.phone, zone(o.zoneId)?.name||'', o.address, itemsText(o), total(o), o.deposit?.amount||0, MODES[o.deposit?.mode]||'', STATUS[o.status].label, driver(o.driverId)?.name||'', o.pay?.amount||0, MODES[o.pay?.mode]||'']));
+  S.orders.slice().sort((a,b)=>a.num-b.num).forEach(o=>rows.push([o.num, new Date(o.createdAt).toLocaleString('fr-FR'), o.client.name, o.client.phone, zone(o.zoneId)?.name||'', o.address, itemsText(o), total(o), o.deposit?.amount||0, MODES[o.deposit?.mode]||'', stOf(o).label, driver(o.driverId)?.name||'', o.pay?.amount||0, MODES[o.pay?.mode]||'']));
   const csv = '﻿' + rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download = 'commandes.csv';
   document.body.appendChild(a); a.click(); a.remove(); toast('Fichier téléchargé');
@@ -1260,6 +1534,10 @@ document.addEventListener('click', e=>{
   if(t.dataset.route){ closeSheet(); return go(t.dataset.route, t.dataset.filter); }
   if(t.dataset.filterChip){ filter = t.dataset.filterChip; render(); return; }
   if(t.matches('[data-new]')) return openNew();
+  if(t.hasAttribute('data-quick')) return openQuick();
+  if(t.hasAttribute('data-bilan')) return openBilan();
+  if(t.dataset.demo) return startDemo(t.dataset.demo);
+  if(t.hasAttribute('data-demo-back')){ $('#welcome').classList.remove('show'); return; }
   if(t.dataset.order) return openOrder(t.dataset.order);
   if(t.dataset.msg) return openMessage(t.dataset.msg, t.dataset.id);
   if(t.dataset.act) return act(t.dataset.act, t.dataset.id);
@@ -1296,6 +1574,21 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#sheet').cla
 /* ===================== Compte : connexion, inscription, mot de passe ===================== */
 let RECOVERY = /type=recovery/.test(location.hash);
 function baseUrl(){ return location.origin + location.pathname; }
+/* Accueil : petite vidéo animée (boucle muette) à la place de la photo.
+   Image fixe si le téléphone économise ses données ou si les animations sont réduites. */
+/* Écran d'abonnement : photo de la commerçante dans sa boutique (verticale sur ordinateur, horizontale sur téléphone) */
+function payMedia(){
+  const wide = !!(window.matchMedia && matchMedia('(min-width:900px)').matches);
+  return `<img src="${wide ? 'boutique-916.jpg' : 'boutique-169.jpg'}" alt="Commerçante de Dakar dans sa boutique d’habits, son téléphone à la main" decoding="async">`;
+}
+function coverMedia(){
+  const wide = !!(window.matchMedia && matchMedia('(min-width:900px)').matches);
+  const v = wide ? 'accueil-916' : 'accueil-169';
+  const alt = 'Vendeuse de Dakar qui suit ses ventes sur son téléphone avec Comptoir';
+  let save = REDUCED; try{ save = save || !!(navigator.connection && navigator.connection.saveData); }catch(e){}
+  if(save) return `<img src="${v}.jpg" alt="${alt}" decoding="async">`;
+  return `<video src="${v}.mp4" poster="${v}.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-label="${alt}"></video>`;
+}
 function authScreen(mode, msg, ok){
   const meta = (USER && USER.user_metadata) || {};
   const inv = getKey(INV_KEY), ref = getKey(REF_KEY);
@@ -1303,14 +1596,16 @@ function authScreen(mode, msg, ok){
   const field = (id, label, type, attrs='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" ${attrs}></div>`;
   const F_ = {
     loading: `<h1>Comptoir <em>arrive…</em></h1><p class="lead">Chargement de ta boutique.</p>`,
+    welcome: welcomeHTML(),
     login: `<h1>Bon retour <em>au comptoir.</em></h1>
       <form id="authForm" data-mode="login" class="auth" novalidate>
         ${field('email','Email','email','autocomplete="email" inputmode="email" required')}
         ${field('password','Mot de passe','password','autocomplete="current-password" required')}
         <button class="btn mango block" type="submit">Me connecter</button>
         <div class="auth-links">${linkBtn('forgot','Mot de passe oublié ?')}${linkBtn('signup','Créer mon compte')}</div>
+        <div class="auth-links">${DEMO ? '<button type="button" class="linkbtn" data-demo-back>Revenir à la démo</button>' : linkBtn('welcome','Découvrir Comptoir')}</div>
       </form>`,
-    signup: `<h1>${inv?'Rejoins <em>ton équipe.</em>':'Ouvre <em>ton comptoir.</em>'}</h1>
+    signup: `<h1>${inv?'Rejoins <em>ton équipe.</em>':'Ouvre <em>ton comptoir.</em>'}</h1>${inv?'':`<p class="lead w-trial"><b>${OFFER.trial} jours gratuits</b>, sans rien payer. Ensuite ${F(OFFER.price)} par mois.</p>`}
       <form id="authForm" data-mode="signup" class="auth" novalidate>
         ${inv ? `<p class="lead" style="margin:0 0 8px">Tu as été invité(e) comme assistant(e) avec le code <b>${esc(inv)}</b>. Crée ton compte, puis tu rejoins la boutique.</p>` : `
         ${field('shop','Nom de la boutique','text',`value="" required`)}
@@ -1319,7 +1614,7 @@ function authScreen(mode, msg, ok){
         ${field('password','Mot de passe (8 caractères minimum)','password','autocomplete="new-password" minlength="8" required')}
         ${inv ? '' : field('ref','Code de parrainage (facultatif)','text',`value="${esc(ref)}" maxlength="12" autocomplete="off" style="text-transform:uppercase"`)}
         <button class="btn mango block" type="submit">Créer mon compte</button>
-        <div class="auth-links">${linkBtn('login','J’ai déjà un compte')}</div>
+        <div class="auth-links">${linkBtn('login','J’ai déjà un compte')}${DEMO ? '<button type="button" class="linkbtn" data-demo-back>Revenir à la démo</button>' : linkBtn('welcome','Découvrir Comptoir')}</div>
       </form>`,
     forgot: `<h1>Nouveau <em>mot de passe.</em></h1>
       <form id="authForm" data-mode="forgot" class="auth" novalidate>
@@ -1333,7 +1628,7 @@ function authScreen(mode, msg, ok){
         ${field('password','Nouveau mot de passe (8 caractères minimum)','password','autocomplete="new-password" minlength="8" required')}
         <button class="btn mango block" type="submit">Enregistrer</button>
       </form>`,
-    shop: `<h1>Dernière étape : <em>ta boutique.</em></h1>
+    shop: `<h1>Dernière étape : <em>ta boutique.</em></h1><p class="lead w-trial">Ta semaine gratuite commence dès que ta boutique est créée.</p>
       <form id="authForm" data-mode="shop" class="auth" novalidate>
         ${field('shop','Nom de la boutique','text',`value="${esc(meta.shop_name||'')}" required`)}
         ${field('whatsapp','Ton numéro WhatsApp (aussi pour Orange Money)','tel',`value="${esc(meta.whatsapp||'')}" placeholder="77 123 45 67"`)}
@@ -1356,9 +1651,10 @@ function authScreen(mode, msg, ok){
       <button class="btn mango block" type="button" id="retryBoot">Réessayer</button>`
   };
   const w = $('#welcome'); w.classList.remove('tpw');
-  w.innerHTML = `<div class="w-photo short cover"><img src="cover.jpg" alt="Vendeuse de Comptoir qui suit ses ventes sur son téléphone" decoding="async"><div class="w-top">${logo(true,36)}</div></div>
-    <div class="w-body">${F_[mode]}<p class="auth-msg${ok?' ok':''}" id="authMsg" role="alert">${esc(msg||'')}</p></div>`;
+  w.innerHTML = `<div class="w-photo short cover${mode==='welcome'?' wel':''}">${coverMedia()}<div class="w-top">${logo(true,36)}</div></div>
+    <div class="w-body${mode==='welcome'?' wel':''}">${F_[mode]}<p class="auth-msg${ok?' ok':''}" id="authMsg" role="alert">${esc(msg||'')}</p></div>`;
   w.classList.add('show');
+  w.scrollTop = 0;
   const first = w.querySelector('input'); if(first && !first.value) setTimeout(()=>first.focus(), 50);
 }
 async function onAuth(e){
@@ -1374,6 +1670,7 @@ async function onAuth(e){
   if(mode==='join' && String(d.code||'').trim().length < 4) return msg('Tape le code d’invitation reçu.');
   if((mode==='signup' || mode==='shop') && String(d.whatsapp||'').trim() && !phoneOk(d.whatsapp)) return msg('Numéro invalide : 9 chiffres commençant par 70, 75, 76, 77 ou 78.');
   btn.disabled = true;
+  try{ await ensureSb(); }catch(e0){ btn.disabled = false; return msg('Pas de connexion internet. Vérifie ton réseau et réessaie.'); }
   try{
     if(mode==='login'){
       const {data, error} = await sb.auth.signInWithPassword({email, password:pw}); if(error) throw error;
@@ -1406,9 +1703,11 @@ async function onAuth(e){
 }
 async function afterLogin(user){
   USER = user;
+  if(DEMO){ DEMO = false; document.body.classList.remove('demo-mode'); S = null; }
   authScreen('loading');
   try{
     const ok = await loadAll();
+    setKey('comptoir-known', '1');
     if(!ok) return authScreen(getKey(INV_KEY) || (USER.user_metadata||{}).invite ? 'join' : 'shop');
     if(isOwner() && !S.shop.theme) return openThemePicker(true);
     return afterSetup();
@@ -1439,22 +1738,25 @@ function startApp(){
   window.addEventListener('online', ()=>{ if(pending) flush(); poll(); });
   setTimeout(checkNew, 900);
   setTimeout(dailyStockCheck, 2500);
+  setInterval(bilanWatch, 60000); setTimeout(bilanWatch, 4000);
 }
 async function logout(){
+  if(DEMO) return location.replace(baseUrl());
   try{ if(pending) await flush(); await sb.auth.signOut(); }catch(e){}
   location.replace(baseUrl());
 }
 
-/* ===================== Abonnement Comptoir (9 900 F, échéance le 5) ===================== */
+/* ===================== Abonnement Comptoir (7 jours gratuits, puis 5 000 F par mois) ===================== */
 let SUB = null, subTimer = null, subPayMode = 'om', subMonths = 1, adminSeen = -1;
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function dateFr(iso){ if(!iso) return ''; const d = new Date(iso); const k = new Date(d.getTime()); return `${k.getUTCDate()} ${MOIS[k.getUTCMonth()]} ${k.getUTCFullYear()}`; }
 function daysLeft(iso){ if(!iso) return -1; return Math.ceil((Date.parse(iso) - Date.now()) / 86400000); }
 async function loadSub(){ const {data, error} = await sb.rpc('my_subscription'); if(error) throw error; SUB = data; return SUB; }
 function subBanner(){
-  if(!SUB || SUB.exempt || !SUB.active) return '';
+  if(DEMO || !SUB || SUB.exempt || !SUB.active) return '';
   if(SUB.pending) return `<div class="subbar wait"><span>⏳ Paiement de ${F(SUB.pending.amount)} envoyé. On le vérifie, ton abonnement sera prolongé.</span></div>`;
   const d = daysLeft(SUB.paid_until);
+  if(SUB.trial) return `<div class="subbar trial ${d<=2?'hot':''}"><span>🎁 Essai gratuit : ${d<=1?'dernier jour':`encore ${d} jours`} (jusqu’au ${dateFr(SUB.paid_until)}). Ensuite ${F(SUB.price||OFFER.price)} par mois.</span><button class="btn small mango" data-paysub>Payer</button></div>`;
   if(d > (SUB.notice_days || 5)) return '';
   const when = d <= 0 ? 'aujourd’hui' : d === 1 ? 'demain' : `dans ${d} jours`;
   return `<div class="subbar ${d<=1?'hot':''}"><span>🔔 Ton abonnement Comptoir se termine ${when} (${dateFr(SUB.paid_until)}). Paie avant pour ne pas être bloqué.</span><button class="btn small mango" data-paysub>Payer ${F(SUB.price)}</button></div>`;
@@ -1472,7 +1774,7 @@ function payBox(inSheet){
     </div>`;
   return `<form id="subForm" class="paybox" novalidate>
     ${s.refused?`<p class="pb-err">Le paiement avec la référence « ${esc(s.refused.ref)} » n’a pas été retrouvé. Vérifie le code et recommence.</p>`:''}
-    <div class="pb-months">${[1,6,12].map(m=>`<button type="button" class="${m===subMonths?'on':''}" data-submonths="${m}">${m} mois<small>${F(planPrice(m))}</small>${m>1?`<em>${m===6?'1 mois offert':'2 mois offerts'}</em>`:''}</button>`).join('')}</div>
+    <div class="pb-months">${[1,12].map(m=>`<button type="button" class="${m===subMonths?'on':''}" data-submonths="${m}">${m} mois<small>${F(planPrice(m))}</small>${m>1?'<em>2 mois offerts</em>':''}</button>`).join('')}</div>
     <ol class="pb-steps">
       <li><b>Envoie ${F(total)}</b> par ${modes.length>1?`<span class="pb-modes">${modes.map(m=>`<button type="button" class="${m[0]===subPayMode?'on':''}" data-submode="${m[0]}">${m[1]}</button>`).join('')}</span>`:esc((modes[0]||['', 'Orange Money'])[1])} au <b class="num">${esc(num)}</b> <button type="button" class="linkbtn" data-copy="${esc(phoneDigits(num))}">copier</button>
         ${subPayMode==='om'?`<br><a class="linkbtn" href="tel:%23144%23">Ouvrir Orange Money (#144#)</a>`:''}</li>
@@ -1482,26 +1784,26 @@ function payBox(inSheet){
     <div class="field"><label for="subPhone">Numéro qui a payé</label><input id="subPhone" name="phone" type="tel" placeholder="77 123 45 67" value="${esc(S?.shop?.whatsapp||'')}"></div>
     <p class="pb-err" id="subErr" hidden></p>
     <button class="btn mango block" type="submit">J’ai payé ${F(total)}</button>
-    <p class="pb-guar">🛡️ Satisfait ou remboursé le premier mois : préviens-nous sur WhatsApp et on te rend ton argent.</p>
-    <p class="pb-note">Échéance le ${s.due_day||5} de chaque mois. On te prévient quelques jours avant.</p>
+    <p class="pb-note">On te prévient quelques jours avant la fin de ton abonnement.</p>
   </form>`;
 }
-function planPrice(m){ const s = SUB || {}; return m===12 ? (s.price12||99000) : m===6 ? (s.price6||49500) : (s.price||9900); }
+function planPrice(m){ const s = SUB || {}; return m===12 ? (s.price12||OFFER.price12) : (s.price||OFFER.price); }
 function paywall(msg){
   const s = SUB || {};
   const w = $('#welcome'); w.classList.remove('tpw');
   if(ROLE==='assistant'){
-    w.innerHTML = `<div class="w-photo short cover"><img src="cover.jpg" alt="" decoding="async"><div class="w-top">${logo(true,36)}</div></div>
+    w.innerHTML = `<div class="w-photo short cover">${payMedia()}<div class="w-top">${logo(true,36)}</div></div>
       <div class="w-body pay"><h1>Boutique <em>en pause.</em></h1>
       <p class="lead">L’abonnement de « ${esc(s.shop_name||S.shop.name)} » n’est pas payé. Demande au propriétaire de la boutique de le régler : tu retrouveras tout dès que c’est fait.</p>
       <div class="auth-links"><button type="button" class="linkbtn" data-auth="logout">Me déconnecter</button></div></div>`;
     w.classList.add('show'); return;
   }
-  const first = !s.paid_until;
-  w.innerHTML = `<div class="w-photo short cover"><img src="cover.jpg" alt="" decoding="async"><div class="w-top">${logo(true,36)}</div></div>
+  const first = !s.paid_until, trialOver = !first && !!s.trial;
+  const offer = `<b>${F(planPrice(1))} par mois</b>, ou ${F(planPrice(12))} les 12 mois (2 mois offerts)`;
+  w.innerHTML = `<div class="w-photo short cover">${payMedia()}<div class="w-top">${logo(true,36)}</div></div>
     <div class="w-body pay">
-      <h1>${first?'Active ton <em>Comptoir.</em>':'Ton abonnement est <em>terminé.</em>'}</h1>
-      <p class="lead">${first?`Un seul prix, tout compris : <b>${F(s.price||9900)} par mois</b>, ou moins cher sur 6 et 12 mois. Paie une première fois pour ouvrir ta boutique.`:`Il s’est terminé le ${dateFr(s.paid_until)}. Ta boutique est fermée aux clients et tes données sont gardées : paie pour tout retrouver.`}</p>
+      <h1>${first?'Active ton <em>Comptoir.</em>':trialOver?'Ta semaine gratuite <em>est terminée.</em>':'Ton abonnement est <em>terminé.</em>'}</h1>
+      <p class="lead">${first?`Un seul prix, tout compris : ${offer}. Paie une première fois pour ouvrir ta boutique.`:trialOver?`Continue avec Comptoir pour ${offer}. Tes commandes, tes produits et ta boutique sont gardés : tu retrouves tout dès que le paiement est vérifié.`:`Il s’est terminé le ${dateFr(s.paid_until)}. Ta boutique est fermée aux clients et tes données sont gardées : paie pour tout retrouver.`}</p>
       ${payBox(false)}
       ${s.ref_open ? `<form id="refForm" class="paybox pb-ref"><label for="refIn"><b>Parrainé par un vendeur ?</b> Mets son code : vous gagnez chacun 1 mois après ton premier paiement.</label><div class="two"><input id="refIn" name="code" type="text" maxlength="12" value="${esc(getKey(REF_KEY))}" placeholder="Code" style="text-transform:uppercase"><button class="btn" type="submit">Valider</button></div></form>` : (s.referred ? '<p class="pb-guar" style="margin-top:8px">🎁 Parrainage enregistré : 1 mois offert après ton premier paiement.</p>' : '')}
       ${msg?`<p class="auth-msg">${esc(msg)}</p>`:''}
@@ -1527,11 +1829,11 @@ async function submitSub(e){
   SUB = data;
   if(SUB.active){ toast('Paiement envoyé : on le vérifie'); closeSheet(); render(); } else paywall();
 }
-function openPaySheet(){ openSheet(sheetHead('Payer mon abonnement') + `<p class="muted" style="margin-top:0">${F(SUB.price)} par mois, ${F(planPrice(6))} les 6 mois, ${F(planPrice(12))} les 12 mois. Ton abonnement actuel va jusqu’au ${dateFr(SUB.paid_until)} : le paiement s’ajoute à la suite.</p>` + payBox(true)); }
+function openPaySheet(){ openSheet(sheetHead('Payer mon abonnement') + `<p class="muted" style="margin-top:0">${F(planPrice(1))} par mois, ou ${F(planPrice(12))} les 12 mois (2 mois offerts). ${SUB.trial?'Ton essai gratuit':'Ton abonnement actuel'} va jusqu’au ${dateFr(SUB.paid_until)} : le paiement s’ajoute à la suite.</p>` + payBox(true)); }
 function subCard(){
   if(!SUB) return '';
-  const st = SUB.exempt ? 'Offert (boutique du patron)' : SUB.active ? `Actif jusqu’au ${dateFr(SUB.paid_until)}` : 'Non payé';
-  return `<div class="card"><h2>Abonnement Comptoir</h2><p class="muted" style="margin-top:0">${esc(st)} · ${F(SUB.price)} par mois (6 mois : ${F(planPrice(6))}, 12 mois : ${F(planPrice(12))}), échéance le ${SUB.due_day} de chaque mois.</p>
+  const st = SUB.exempt ? 'Offert (boutique du patron)' : SUB.trial && SUB.active ? `Essai gratuit jusqu’au ${dateFr(SUB.paid_until)}` : SUB.active ? `Actif jusqu’au ${dateFr(SUB.paid_until)}` : 'Non payé';
+  return `<div class="card"><h2>Abonnement Comptoir</h2><p class="muted" style="margin-top:0">${esc(st)} · ${F(planPrice(1))} par mois, ou ${F(planPrice(12))} les 12 mois (2 mois offerts).</p>
     ${SUB.exempt?'':`<button class="btn mango" data-paysub>Payer mon abonnement</button>`}
     ${SUB.is_admin?`<button class="btn" data-admin style="margin-left:8px">Gérer les abonnements</button><button class="btn ghost" data-route="patron" style="margin-left:8px">👑 Tableau de bord</button>`:''}</div>`;
 }
@@ -1539,7 +1841,7 @@ function subCard(){
 async function openAdmin(){
   const {data, error} = await sb.rpc('admin_overview'); if(error) return toast(errText(error));
   const A = data, now = Date.now();
-  const badge = sh => sh.exempt ? '<span class="ab ex">Offert</span>' : !sh.paid_until ? '<span class="ab no">Jamais payé</span>' : !sh.active ? '<span class="ab no">Bloqué</span>' : daysLeft(sh.paid_until) <= (SUB.notice_days||5) ? '<span class="ab soon">Bientôt</span>' : '<span class="ab ok">Actif</span>';
+  const badge = sh => sh.exempt ? '<span class="ab ex">Offert</span>' : sh.trial && sh.active ? '<span class="ab soon">Essai</span>' : !sh.paid_until ? '<span class="ab no">Jamais payé</span>' : !sh.active ? '<span class="ab no">Bloqué</span>' : daysLeft(sh.paid_until) <= (SUB.notice_days||5) ? '<span class="ab soon">Bientôt</span>' : '<span class="ab ok">Actif</span>';
   const remind = sh => { if(!phoneOk(sh.whatsapp)) return ''; const txt = sh.active ? `Bonjour, petit rappel : ton abonnement Comptoir pour « ${sh.name} » se termine le ${dateFr(sh.paid_until)}. Pense à payer ${F(SUB.price)} avant pour ne pas être bloqué. Merci !` : `Bonjour, ton abonnement Comptoir pour « ${sh.name} » n’est pas payé : ta boutique est fermée aux clients. Paie ${F(SUB.price)} depuis l’appli pour la rouvrir. Merci !`; return `<a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/221${phoneDigits(sh.whatsapp)}?text=${encodeURIComponent(txt)}">Relancer</a>`; };
   openSheet(sheetHead('Abonnements') + `
     <h3 class="adm-h">Paiements à vérifier (${A.pending.length})</h3>
@@ -1565,7 +1867,7 @@ async function subWatch(){
   if(!SUB.exempt && !SUB.pending && d >= 0 && d <= (SUB.notice_days||5)){
     const key = 'comptoir-rappel-' + new Date().toDateString();
     let shown = false; try{ shown = !!localStorage.getItem(key); localStorage.setItem(key, '1'); }catch(e){}
-    if(!shown){ toast(`🔔 Ton abonnement se termine le ${dateFr(SUB.paid_until)}`); try{ if('Notification' in window && Notification.permission==='granted'){ new Notification('Comptoir', {body:`Ton abonnement se termine le ${dateFr(SUB.paid_until)}. Paie ${F(SUB.price)} pour ne pas être bloqué.`}); } }catch(e){} }
+    if(!shown){ toast(`🔔 ${SUB.trial?'Ton essai gratuit':'Ton abonnement'} se termine le ${dateFr(SUB.paid_until)}`); try{ if('Notification' in window && Notification.permission==='granted'){ new Notification('Comptoir', {body:`${SUB.trial?'Ton essai gratuit':'Ton abonnement'} se termine le ${dateFr(SUB.paid_until)}. Paie ${F(SUB.price)} pour ne pas être bloqué.`}); } }catch(e){} }
   }
   render();
 }
@@ -1802,6 +2104,7 @@ async function imgData(url){
 }
 function receiptState(o){
   const tot = total(o);
+  if(o.status==='livree' && !o.pay){ const paid = Math.min(total(o), o.deposit?.amount||0); return {paid, rest:Math.max(0, total(o)-paid), mode:o.deposit?.mode||'', label:'À PAYER'}; }
   if(o.status==='livree'){ const mode = o.pay && o.pay.amount>0 ? o.pay.mode : (o.deposit?.mode||''); return {paid:tot, rest:0, mode, label:'PAYÉE'}; }
   const paid = Math.min(tot, o.deposit?.amount||0), rest = Math.max(0, tot - paid);
   return {paid, rest, mode:o.deposit?.mode||'', label: rest===0 ? 'PAYÉE' : paid>0 ? 'ACOMPTE REÇU' : 'À PAYER'};
@@ -1983,11 +2286,11 @@ function guideSteps(){
     {k:'zones', t:'Mets tes frais de livraison', d:'Indique tes vrais tarifs par zone dans les Réglages.', done:gflag('zones'), b:'<button class="btn small soft" data-route="settings">Ouvrir</button>'},
     {k:'drv', t:'Ajoute ton livreur', d:'Pour suivre les courses et le cash qu’il garde.', done:S.drivers.length>0, b:'<button class="btn small soft" data-route="drivers">Ouvrir</button>'},
     {k:'share', t:'Partage le lien de ta boutique', d:'En statut WhatsApp, en bio Instagram et TikTok.', done:gflag('share'), b:'<button class="btn small soft" data-guide-share>Partager</button>'},
-    {k:'order', t:'Enregistre ta première commande', d:'Colle un message WhatsApp : la commande se remplit toute seule.', done:S.orders.length>0, b:'<button class="btn small soft" data-new>Essayer</button>'}
+    {k:'order', t:'Enregistre ta première vente', d:'Touche le + : le montant, Payé ou À payer, et c’est noté.', done:S.orders.length>0, b:'<button class="btn small soft" data-quick>Essayer</button>'}
   ];
 }
 function guideCard(){
-  if(!isOwner() || gflag('hide')) return '';
+  if(DEMO || !isOwner() || gflag('hide')) return '';
   const st = guideSteps(), n = st.filter(s=>s.done).length; if(n === st.length) return '';
   return `<div class="card guide"><div class="g-head"><h2 style="margin:0">Bien démarrer</h2><span class="muted">${n}/${st.length}</span></div>
     <div class="g-bar"><i style="width:${Math.round(100*n/st.length)}%"></i></div>
@@ -2004,7 +2307,9 @@ function openGuide(){
     ['Ta boutique en ligne', 'Partage ton lien : tes clients commandent eux-mêmes et tu reçois une alerte. Change le thème, les couleurs et le logo dans Réglages > Le site de ta boutique.'],
     ['Alertes de stock', 'Dans Produits, touche « Modifier » pour régler le stock et le seuil d’alerte. Tu es prévenu dès qu’un produit passe sous ce seuil.'],
     ['Ajouter un assistant', 'Réglages > Ton équipe > Inviter un assistant. Envoie-lui le code sur WhatsApp : il crée son compte et rejoint ta boutique.'],
-    ['Payer ton abonnement', 'Réglages > Abonnement : 1 mois, 6 mois (1 offert) ou 12 mois (2 offerts), par Orange Money ou Wave. Recopie la référence reçue par SMS.'],
+    ['Enregistrer une vente en 5 secondes', 'Touche le « + » : tape le montant ou touche un article, choisis Payé, À payer ou À livrer, puis Enregistrer. Le client est facultatif pour une vente payée.'],
+    ['Suivre les impayés et ton bilan', 'Sur l’écran Aujourd’hui : la carte Impayés montre qui te doit de l’argent, et « Bilan du jour » résume tes ventes, l’argent reçu et ce qui reste à livrer. Tu peux l’envoyer sur WhatsApp.'],
+    ['Payer ton abonnement', `Les ${OFFER.trial} premiers jours sont gratuits. Ensuite : Réglages > Abonnement, 1 mois (${F(OFFER.price)}) ou 12 mois (${F(OFFER.price12)}, 2 mois offerts), par Orange Money ou Wave. Recopie la référence reçue par SMS.`],
     ['Parrainage', 'Partage ton code : quand ton filleul paie son premier abonnement, vous gagnez chacun 1 mois.']
   ];
   openSheet(sheetHead('Guide de démarrage') + `<p class="muted" style="margin-top:0">Tout ce qu’il faut savoir pour bien utiliser Comptoir.</p>
@@ -2023,7 +2328,7 @@ function siteCard(){
 }
 document.addEventListener('click', async e=>{
   const t = e.target.closest('button, a'); if(!t) return;
-  if(t.hasAttribute('data-theme-open')){ closeSheet(); return openThemePicker(false); }
+  if(t.hasAttribute('data-theme-open')){ closeSheet(); if(DEMO) return toast('Crée ton compte pour personnaliser ton site'); return openThemePicker(false); }
   if(t.hasAttribute('data-guide')) return openGuide();
   if(t.hasAttribute('data-guide-hide')){ gflag('hide', true); render(); toast('Le guide reste dans Réglages > Guide et aide'); return; }
   if(t.hasAttribute('data-guide-show')){ setKey(`comptoir-guide-${SHOP_ID}-hide`, ''); go('today'); return; }
@@ -2048,6 +2353,14 @@ document.addEventListener('submit', async e=>{
 /* ===================== Démarrage ===================== */
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.0/dist/umd/supabase.js',
               'https://unpkg.com/@supabase/supabase-js@2.93.0/dist/umd/supabase.js'];
+async function ensureSb(){
+  if(sb) return sb;
+  const lib = await getSupabase();
+  if(!sb) sb = lib.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  return sb;
+}
+function hasSavedSession(){ try{ for(let i = 0; i < localStorage.length; i++){ if(/^sb-.*-auth-token$/.test(localStorage.key(i)||'')) return true; } }catch(e){} return false; }
+function entryScreen(){ if(getKey(INV_KEY)) return 'signup'; if(getKey('comptoir-known')) return 'login'; return 'welcome'; }
 async function getSupabase(){
   if(window.supabase && window.supabase.createClient) return window.supabase;
   for(const u of LIBS){ try{ await loadScript(u); if(window.supabase && window.supabase.createClient) return window.supabase; }catch(e){} }
@@ -2076,18 +2389,17 @@ async function bootStore(){
 }
 async function boot(){
   if(STORE && (CFG.pausedStores||[]).includes(String(STORE_SLUG||'').toLowerCase())) return storeMessage('Boutique fermée pour le moment', 'Elle rouvre bientôt. Merci de votre patience !');
-  if(!STORE) authScreen('loading');
-  try{
-    const lib = await getSupabase();
-    if(!sb) sb = lib.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
-  }catch(e){ return STORE ? storeMessage('Pas de connexion', 'Impossible d’ouvrir la boutique. Vérifiez votre réseau.', true) : authScreen('offline'); }
+  const maybe = RECOVERY || hasSavedSession() || /access_token|refresh_token|error_description/.test(location.hash) || /[?&]code=/.test(location.search);
+  if(!STORE) authScreen(maybe ? 'loading' : entryScreen());
+  try{ await ensureSb(); }
+  catch(e){ if(STORE) return storeMessage('Pas de connexion', 'Impossible d’ouvrir la boutique. Vérifiez votre réseau.', true); return maybe ? authScreen('offline') : undefined; }
   if(STORE) return bootStore();
   sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ RECOVERY = true; authScreen('reset'); } });
   let session = null;
   try{ ({data:{session}} = await sb.auth.getSession()); }catch(e){}
   if(RECOVERY) return authScreen('reset');
   if(session) return afterLogin(session.user);
-  authScreen('login');
+  if(maybe && !DEMO) authScreen(entryScreen());
 }
 if('serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 boot();
