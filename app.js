@@ -472,7 +472,7 @@ function viewToday(){
   S.orders.filter(o=>o.status==='confirmee' && !o.driverId).forEach(o=>todo.push({bg:'var(--indigo-soft)', c:'var(--indigo)', i:I.drivers, t:`Trouver un livreur pour ${esc(o.client.name)}`, b:`<button class="btn small soft" data-order="${o.id}">Ouvrir</button>`}));
   S.products.filter(p=>!p.archived && !p.preorder && p.stock<=p.min).forEach(p=>todo.push({bg:'var(--red-soft)', c:'var(--red)', i:I.alert, t:`Stock bas : ${esc(p.name)} (${p.stock})`, b:`<button class="btn small ghost" data-route="products">Voir</button>`}));
   const today = new Date().toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'});
-  return pagehead(greeting(), today.charAt(0).toUpperCase()+today.slice(1)) + guideCard() + `
+  return pagehead(greeting(), today.charAt(0).toUpperCase()+today.slice(1)) + pushInvite() + guideCard() + `
   <div class="dash">
     <div class="grid">
       <div class="hero">
@@ -624,7 +624,7 @@ function viewSettings(){
   <div class="card"><h2>Zones et frais de livraison</h2><p class="muted" style="margin-top:0">Avec ton compte, tu mets ici tes vrais tarifs.</p>
     ${S.zones.map(z=>`<div class="row"><span>${esc(z.name)}</span><b class="num" style="white-space:nowrap">${F(z.fee)}</b></div>`).join('')}</div></div>`;
   if(!isOwner()) return pagehead('Réglages') + `<div class="grid">${assistantCard()}
-  <div class="card"><h2>Notifications</h2><p class="muted" style="margin-top:0">${notifState()}</p><button class="btn ghost" id="notifBtn">${I.bell} Activer les notifications</button></div>
+  ${notifCard()}
   ${helpCard()}
   <div class="card"><h2>Ton compte</h2><p class="muted" style="margin-top:0">Connecté avec ${esc(USER?.email||'')}.</p><button class="btn ghost" id="logout">Se déconnecter</button></div></div>`;
   return pagehead('Réglages') + `<div class="grid">
@@ -643,7 +643,7 @@ function viewSettings(){
   ${referralCard()}
   ${teamCard()}
   ${helpCard()}
-  <div class="card"><h2>Notifications</h2><p class="muted" style="margin-top:0">${notifState()}</p><button class="btn ghost" id="notifBtn">${I.bell} Activer les notifications</button></div>
+  ${notifCard()}
   <div class="card"><h2>Zones et frais de livraison</h2>
     <p class="muted" style="margin-top:0">Ces frais s’ajoutent automatiquement à chaque commande. Mets tes vrais tarifs.</p>
     ${S.zones.map(z=>`<div class="row"><span>${esc(z.name)}</span><input type="number" min="0" step="100" value="${z.fee}" data-zone="${z.id}" aria-label="Frais pour ${esc(z.name)}" style="width:120px"></div>`).join('')}</div>
@@ -1267,9 +1267,62 @@ function notifState(){
   if(p==='denied') return 'Bloquées par ton navigateur. Autorise-les dans ses réglages.';
   return 'Dans l’appli, une bannière et un son signalent déjà chaque nouvelle commande. Active les alertes pour être prévenu aussi quand l’onglet est en arrière-plan.';
 }
+/* Notifications sur le téléphone, même appli fermée : rappels, conseils (1 par jour maximum) */
+const PUSH_FN = ((window.COMPTOIR_CONFIG || {}).supabaseUrl || '') + '/functions/v1/boss-push';
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushOn = () => getKey('comptoir-push') === '1';
+function b64ToU8(v){ const p = '='.repeat((4 - v.length % 4) % 4); const b = atob((v + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function pushSubscribe(){
+  try{
+    if(DEMO || !USER || !pushOk() || Notification.permission !== 'granted') return false;
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('SW')), 5000))]);
+    const j = await fetch(PUSH_FN + '?key=1', {cache:'no-store'}).then(r => r.json()).catch(() => ({}));
+    if(!j.publicKey) return false;
+    const want = b64ToU8(j.publicKey);
+    let sub = await reg.pushManager.getSubscription();
+    if(sub && sub.options && sub.options.applicationServerKey){
+      const have = new Uint8Array(sub.options.applicationServerKey);
+      if(have.length !== want.length || have.some((x, i) => x !== want[i])){ try{ await sub.unsubscribe(); }catch(e){} sub = null; }
+    }
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:want});
+    const k = sub.toJSON();
+    await ensureSb();
+    const {error} = await sb.rpc('push_save', {p_endpoint:k.endpoint, p_p256dh:k.keys.p256dh, p_auth:k.keys.auth, p_ua:navigator.userAgent.slice(0, 200)});
+    if(error) throw error;
+    setKey('comptoir-push', '1'); setKey('comptoir-push-at', String(Date.now()));
+    return true;
+  }catch(e){ console.warn('notifications', e); return false; }
+}
+async function pushOff(){
+  try{
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if(sub){ await ensureSb(); await sb.rpc('push_remove', {p_endpoint:sub.endpoint}); await sub.unsubscribe(); }
+  }catch(e){ console.warn(e); }
+  setKey('comptoir-push', ''); toast('Rappels coupés sur ce téléphone'); render();
+}
+function notifCard(){
+  const on = pushOk() && Notification.permission === 'granted' && pushOn();
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone;
+  return `<div class="card"><h2>Notifications</h2><p class="muted" style="margin-top:0">${notifState()}</p>
+    ${on ? `<p class="muted">✅ Rappels et conseils activés sur ce téléphone : au plus 1 petit message par jour, le matin, pour t’aider à vendre plus.</p><button class="btn ghost" id="pushOffBtn">Couper les rappels</button>`
+         : `<button class="btn ghost" id="notifBtn">${I.bell} Activer les notifications</button>`}
+    ${ios && !on ? '<p class="muted" style="margin-bottom:0">Sur iPhone : ajoute d’abord Comptoir à ton écran d’accueil (bouton Partager, puis « Sur l’écran d’accueil »), ouvre-le depuis l’icône, puis active les notifications ici.</p>' : ''}</div>`;
+}
+function pushInvite(){
+  if(DEMO || !isOwner() || !pushOk() || Notification.permission === 'denied' || (Notification.permission === 'granted' && pushOn())) return '';
+  if(Date.now() - Number(getKey('comptoir-push-later') || 0) < 7 * 864e5) return '';
+  return `<div class="card push-invite"><div class="pi-ic">🔔</div><div class="pi-txt"><h2 style="margin:0 0 4px">Reçois tes rappels et conseils</h2>
+    <p class="muted" style="margin:0">Au plus 1 petit message par jour, le matin : un rappel si tu oublies de noter tes ventes, et des idées pour vendre plus.</p>
+    <div class="actions" style="margin-top:12px"><button class="btn mango small" data-push-on>Activer</button><button class="btn ghost small" data-push-later>Plus tard</button></div></div></div>`;
+}
 async function askNotif(){
   if(!('Notification' in window)){ toast('Ce navigateur ne gère pas les alertes'); return; }
-  try{ const p = await Notification.requestPermission(); toast(p==='granted' ? 'Notifications activées' : 'Notifications refusées'); }catch(e){ toast('Impossible d’activer les alertes ici'); }
+  try{
+    const p = await Notification.requestPermission();
+    if(p === 'granted'){ const ok = await pushSubscribe(); toast(ok ? 'Notifications activées ✓ Tu recevras tes rappels et conseils' : 'Notifications activées'); }
+    else toast('Notifications refusées');
+  }catch(e){ toast('Impossible d’activer les alertes ici'); }
   render();
 }
 function beep(){
@@ -1527,7 +1580,9 @@ document.addEventListener('click', e=>{
   if(t.matches('[data-bell]')) return openBell();
   if(t.hasAttribute('data-shared')) gflag('share', true);
   if(t.id==='copyLink'){ gflag('share', true); return copyText(shopLink(), 'Lien de la boutique copié'); }
-  if(t.id==='notifBtn') return askNotif();
+  if(t.id==='notifBtn' || t.hasAttribute('data-push-on')) return askNotif();
+  if(t.id==='pushOffBtn') return pushOff();
+  if(t.hasAttribute('data-push-later')){ setKey('comptoir-push-later', String(Date.now())); return render(); }
   if(t.dataset.confirmpay) return confirmPay(t.dataset.confirmpay);
   if(t.dataset.notpaid) return notPaid(t.dataset.notpaid);
   if(t.matches('[data-close]')) return closeSheet();
@@ -1722,6 +1777,7 @@ async function afterSetup(){
     if(SUB && SUB.role) ROLE = SUB.role;
     if(SUB && !SUB.active) return paywall();
     startApp();
+    if(pushOk() && Notification.permission === 'granted' && Date.now() - Number(getKey('comptoir-push-at') || 0) > 864e5) setTimeout(pushSubscribe, 4000);
     setInterval(subWatch, 10 * 60 * 1000);
     if(SUB && SUB.is_admin){ setTimeout(adminCheck, 1500); setInterval(adminCheck, 2 * 60 * 1000); }
     setTimeout(subWatch, 1200);
