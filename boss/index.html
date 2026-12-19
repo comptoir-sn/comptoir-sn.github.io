@@ -261,7 +261,7 @@ main{padding:16px 16px calc(96px + var(--safe-b));max-width:760px;margin:0 auto}
    ===================================================================== */
 const CFG = window.COMPTOIR_CONFIG || {};
 const FN_URL = (CFG.supabaseUrl || '') + '/functions/v1/boss-push';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const F = n => Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, '\u00a0') + '\u00a0F';
@@ -337,7 +337,7 @@ function errText(e){
 }
 
 /* ---------- état ---------- */
-let USER = null, STATS = null, OV = null, FEED = [], TAB = 'accueil', FILTER = 'tous', QUERY = '', LOADED_AT = 0, BUSY = false, INSTALL = null;
+let REL = null, USER = null, STATS = null, OV = null, FEED = [], TAB = 'accueil', FILTER = 'tous', QUERY = '', LOADED_AT = 0, BUSY = false, INSTALL = null;
 const TABS = [['accueil','Accueil','home'],['paiements','Paiements','pay'],['inscrits','Inscrits','shops'],['activite','Activité','feed'],['reglages','Réglages','set']];
 
 function toast(m, ms = 2800){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
@@ -408,6 +408,7 @@ async function load(first){
     const err = a.error || b.error || c.error;
     if(err) throw err;
     STATS = a.data; OV = b.data; FEED = c.data || []; LOADED_AT = Date.now();
+    sb.rpc('boss_relances').then(r => { if(r && !r.error && r.data){ REL = r.data; if(TAB === 'accueil') render(); } }, () => {});
     render();
     badges();
   }catch(e){
@@ -518,7 +519,12 @@ function viewHome(){
   <div class="card">
     <h2>Activité de tes vendeurs</h2><p class="sub">Ce mois-ci, sur toutes les boutiques</p>
     <div class="two"><div class="mini"><b>${N(s.orders_month)}</b><span>commandes</span></div><div class="mini"><b>${F(s.gmv_month)}</b><span>de ventes générées</span></div></div>
-  </div>`;
+  </div>
+  ${REL ? `<div class="card">
+    <h2>Rappels aux vendeuses</h2><p class="sub">Chaque matin à 9 h 30, au plus 1 message par vendeuse${REL.cron ? '' : ' · ⚠️ réveil pas encore programmé (relance le SQL)'}</p>
+    <div class="two"><div class="mini"><b>${N(REL.shops)}</b><span>boutique${REL.shops>1?'s':''} abonnée${REL.shops>1?'s':''} aux rappels</span></div><div class="mini"><b>${N(REL.sent_7d)}</b><span>messages sur 7 jours</span></div></div>
+    <p class="sub" style="margin:10px 0 0">${N(REL.relance_7d)} relance${REL.relance_7d>1?'s':''} · ${N(REL.equipe_7d)} équipe · ${N(REL.conseil_7d)} conseil${REL.conseil_7d>1?'s':''}</p>
+  </div>` : ''}`;
 }
 
 /* ---------- Paiements ---------- */

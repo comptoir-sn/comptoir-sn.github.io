@@ -1,5 +1,5 @@
 /* Comptoir Boss : garde l'appli du patron sur le téléphone et affiche les notifications */
-const V = 'boss-v2';
+const V = 'boss-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './badge-96.png'];
 
 self.addEventListener('install', e => {
