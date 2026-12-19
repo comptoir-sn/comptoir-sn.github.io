@@ -1581,8 +1581,8 @@ function payMedia(){
   const wide = !!(window.matchMedia && matchMedia('(min-width:900px)').matches);
   return `<img src="${wide ? 'boutique-916.jpg' : 'boutique-169.jpg'}" alt="Commerçante de Dakar dans sa boutique d’habits, son téléphone à la main" decoding="async">`;
 }
-function coverMedia(){
-  const wide = !!(window.matchMedia && matchMedia('(min-width:900px)').matches);
+function coverMedia(tall){
+  const wide = !!tall || !!(window.matchMedia && matchMedia('(min-width:900px)').matches);
   const v = wide ? 'accueil-916' : 'accueil-169';
   const alt = 'Vendeuse de Dakar qui suit ses ventes sur son téléphone avec Comptoir';
   let save = REDUCED; try{ save = save || !!(navigator.connection && navigator.connection.saveData); }catch(e){}
@@ -1601,6 +1601,7 @@ function authScreen(mode, msg, ok){
       <form id="authForm" data-mode="login" class="auth" novalidate>
         ${field('email','Email','email','autocomplete="email" inputmode="email" required')}
         ${field('password','Mot de passe','password','autocomplete="current-password" required')}
+        ${stayBox()}
         <button class="btn mango block" type="submit">Me connecter</button>
         <div class="auth-links">${linkBtn('forgot','Mot de passe oublié ?')}${linkBtn('signup','Créer mon compte')}</div>
         <div class="auth-links">${DEMO ? '<button type="button" class="linkbtn" data-demo-back>Revenir à la démo</button>' : linkBtn('welcome','Découvrir Comptoir')}</div>
@@ -1613,6 +1614,7 @@ function authScreen(mode, msg, ok){
         ${field('email','Email','email','autocomplete="email" inputmode="email" required')}
         ${field('password','Mot de passe (8 caractères minimum)','password','autocomplete="new-password" minlength="8" required')}
         ${inv ? '' : field('ref','Code de parrainage (facultatif)','text',`value="${esc(ref)}" maxlength="12" autocomplete="off" style="text-transform:uppercase"`)}
+        ${stayBox()}
         <button class="btn mango block" type="submit">Créer mon compte</button>
         <div class="auth-links">${linkBtn('login','J’ai déjà un compte')}${DEMO ? '<button type="button" class="linkbtn" data-demo-back>Revenir à la démo</button>' : linkBtn('welcome','Découvrir Comptoir')}</div>
       </form>`,
@@ -1651,7 +1653,7 @@ function authScreen(mode, msg, ok){
       <button class="btn mango block" type="button" id="retryBoot">Réessayer</button>`
   };
   const w = $('#welcome'); w.classList.remove('tpw');
-  w.innerHTML = `<div class="w-photo short cover${mode==='welcome'?' wel':''}">${coverMedia()}<div class="w-top">${logo(true,36)}</div></div>
+  w.innerHTML = `<div class="w-photo short cover${mode==='welcome'?' wel':''}">${coverMedia(mode!=='welcome')}<div class="w-top">${logo(true,36)}</div></div>
     <div class="w-body${mode==='welcome'?' wel':''}">${F_[mode]}<p class="auth-msg${ok?' ok':''}" id="authMsg" role="alert">${esc(msg||'')}</p></div>`;
   w.classList.add('show');
   w.scrollTop = 0;
@@ -1669,6 +1671,7 @@ async function onAuth(e){
   if((mode==='shop' || (mode==='signup' && 'shop' in d)) && !String(d.shop||'').trim()) return msg('Donne un nom à ta boutique.');
   if(mode==='join' && String(d.code||'').trim().length < 4) return msg('Tape le code d’invitation reçu.');
   if((mode==='signup' || mode==='shop') && String(d.whatsapp||'').trim() && !phoneOk(d.whatsapp)) return msg('Numéro invalide : 9 chiffres commençant par 70, 75, 76, 77 ou 78.');
+  if(mode==='login' || mode==='signup') setStay(!!f.querySelector('input[name=stay]:checked'));
   btn.disabled = true;
   try{ await ensureSb(); }catch(e0){ btn.disabled = false; return msg('Pas de connexion internet. Vérifie ton réseau et réessaie.'); }
   try{
@@ -2356,10 +2359,30 @@ const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.0/dist/um
 async function ensureSb(){
   if(sb) return sb;
   const lib = await getSupabase();
-  if(!sb) sb = lib.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  if(!sb) sb = lib.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storage:AUTH_STORE}});
   return sb;
 }
-function hasSavedSession(){ try{ for(let i = 0; i < localStorage.length; i++){ if(/^sb-.*-auth-token$/.test(localStorage.key(i)||'')) return true; } }catch(e){} return false; }
+function hasSavedSession(){
+  for(const st of ['localStorage', 'sessionStorage']){
+    try{ const x = window[st]; for(let i = 0; i < x.length; i++){ if(/^sb-.*-auth-token$/.test(x.key(i)||'')) return true; } }catch(e){}
+  }
+  return false;
+}
+/* « Rester connecté sur cet appareil » : coché = la connexion est gardée même après avoir fermé l'appli ;
+   décoché = déconnexion automatique quand on ferme l'appli (téléphone prêté ou partagé). */
+const STAY_KEY = 'comptoir-stay';
+function stayOn(){ try{ return localStorage.getItem(STAY_KEY) !== '0'; }catch(e){ return true; } }
+function setStay(on){ try{ localStorage.setItem(STAY_KEY, on ? '1' : '0'); }catch(e){} }
+const AUTH_STORE = {
+  getItem(k){ try{ const v = localStorage.getItem(k); if(v != null) return v; }catch(e){} try{ return sessionStorage.getItem(k); }catch(e){ return null; } },
+  setItem(k, v){
+    const keep = stayOn();
+    try{ (keep ? localStorage : sessionStorage).setItem(k, v); }catch(e){}
+    try{ (keep ? sessionStorage : localStorage).removeItem(k); }catch(e){}
+  },
+  removeItem(k){ try{ localStorage.removeItem(k); }catch(e){} try{ sessionStorage.removeItem(k); }catch(e){} },
+};
+function stayBox(){ return `<label class="stay"><input type="checkbox" name="stay" ${stayOn() ? 'checked' : ''}><span><b>Rester connecté sur cet appareil</b><small>Décoche si ce téléphone n’est pas le tien.</small></span></label>`; }
 function entryScreen(){ if(getKey(INV_KEY)) return 'signup'; if(getKey('comptoir-known')) return 'login'; return 'welcome'; }
 async function getSupabase(){
   if(window.supabase && window.supabase.createClient) return window.supabase;
