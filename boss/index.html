@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comptoir Boss</title>
+<meta name="theme-color" content="#0E1830">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Boss">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Bricolage+Grotesque:opsz,wght@12..96,700..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1830; --bg2:#0A1226; --card:#16233F; --card2:#1C2B4B; --line:#26365A;
+  --ink:#F4EFE6; --mut:#9AA6BF; --mut2:#6F7C98;
+  --or:#FF7A1A; --or2:#FF9A4D; --or-soft:rgba(255,122,26,.14);
+  --gold:#E8B04A; --gold-soft:rgba(232,176,74,.14);
+  --ok:#2BB673; --ok-soft:rgba(43,182,115,.15);
+  --bad:#F0605A; --bad-soft:rgba(240,96,90,.14);
+  --blue:#5B8CFF; --blue-soft:rgba(91,140,255,.14);
+  --r:20px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+.num,.big,h1,h2{font-family:"Bricolage Grotesque",Figtree,sans-serif;letter-spacing:-.02em}
+.hide{display:none!important}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* ---------- écran de connexion ---------- */
+.login{min-height:100dvh;display:grid;place-items:center;padding:calc(24px + var(--safe-t)) 22px 24px;
+  background:radial-gradient(120% 70% at 85% -10%,rgba(255,122,26,.28),transparent 60%),radial-gradient(90% 60% at -10% 110%,rgba(232,176,74,.18),transparent 60%),var(--bg)}
+.login .box{width:100%;max-width:380px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.brand .tile{width:52px;height:52px;border-radius:16px;background:#fff;display:grid;place-items:center;position:relative;flex:none}
+.brand .crown{position:absolute;top:-13px;right:-10px;font-size:22px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.brand b{display:block;font:800 1.5rem/1 "Bricolage Grotesque",sans-serif}
+.brand small{color:var(--mut);font-size:.9rem}
+.login h1{font-size:2rem;line-height:1.05;margin:0 0 8px}
+.login h1 em{font-style:normal;color:var(--or)}
+.login p.lead{color:var(--mut);margin:0 0 22px}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:.82rem;color:var(--mut);margin:0 0 6px 4px;font-weight:700}
+.field input{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:16px;outline:none}
+.field input:focus{border-color:var(--or)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:14px;font-weight:800;background:var(--card2);border:1.5px solid var(--line);text-decoration:none}
+.btn.or{background:var(--or);border-color:var(--or);color:#14213D}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#06251A}
+.btn.ghost{background:transparent}
+.btn.bad{background:transparent;border-color:rgba(240,96,90,.5);color:#FF9B96}
+.btn.block{width:100%}
+.btn.sm{height:38px;padding:0 14px;border-radius:12px;font-size:.88rem}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.stay{display:flex;align-items:flex-start;gap:12px;margin:4px 2px 12px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.stay input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--or);cursor:pointer}
+.stay b{display:block;font-weight:800;font-size:.95rem}
+.stay small{display:block;color:var(--mut);font-size:.8rem}
+.err{background:var(--bad-soft);color:#FFB3AF;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:.92rem}
+.note{color:var(--mut);font-size:.85rem;margin-top:16px;text-align:center}
+
+/* ---------- appli ---------- */
+.top{position:sticky;top:0;z-index:20;background:rgba(14,24,48,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:calc(12px + var(--safe-t)) 18px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(38,54,90,.6)}
+.top .tile{width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;position:relative;flex:none}
+.top .tile .crown{position:absolute;top:-9px;right:-7px;font-size:15px}
+.top h1{font-size:1.2rem;margin:0;line-height:1.1}
+.top small{display:block;color:var(--mut);font-size:.78rem}
+.top .sp{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+main{padding:16px 16px calc(96px + var(--safe-b));max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h2{font-size:1.08rem;margin:0 0 4px}
+.card .sub{color:var(--mut);font-size:.85rem;margin:0 0 12px}
+.hello{margin:4px 2px 14px}
+.hello h2{font-size:1.55rem;margin:0}
+.hello p{margin:2px 0 0;color:var(--mut)}
+
+.alert{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(135deg,#FF7A1A,#FF9A4D);color:#14213D;border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:0 14px 30px -14px rgba(255,122,26,.8)}
+.alert .ic{width:42px;height:42px;border-radius:13px;background:rgba(20,33,61,.14);display:grid;place-items:center;font-size:1.3rem;flex:none}
+.alert b{display:block;font-size:1.02rem}
+.alert span{font-size:.86rem;font-weight:700;opacity:.85}
+.alert .go{margin-left:auto;font-size:1.4rem;font-weight:800}
+.allok{display:flex;align-items:center;gap:10px;background:var(--ok-soft);color:#8FE3B8;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-weight:700;font-size:.92rem}
+
+.hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#1D2F57,#14213D 60%);border:1px solid #2C406B}
+.hero::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,26,.42),transparent 65%)}
+.hero .lbl{color:var(--mut);font-weight:700;font-size:.85rem;position:relative}
+.hero .big{font-size:2.5rem;line-height:1.05;margin:4px 0 6px;position:relative}
+.trend{display:inline-flex;align-items:center;gap:4px;font-size:.82rem;font-weight:800;border-radius:999px;padding:3px 9px;position:relative}
+.trend.up{background:var(--ok-soft);color:#7FE0AE}.trend.down{background:var(--bad-soft);color:#FFA29D}.trend.eq{background:rgba(255,255,255,.08);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative}
+.chip{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 11px;font-size:.78rem;color:var(--mut);font-weight:700}
+.chip b{display:block;color:var(--ink);font:800 1rem/1.2 "Bricolage Grotesque",sans-serif}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left}
+.kpi .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:.95rem;margin-bottom:8px}
+.kpi b{display:block;font:800 1.5rem/1 "Bricolage Grotesque",sans-serif}
+.kpi span{display:block;color:var(--mut);font-size:.76rem;font-weight:700;margin-top:4px;line-height:1.2}
+.c-or{background:var(--or-soft);color:var(--or2)}.c-ok{background:var(--ok-soft);color:#7FE0AE}.c-bad{background:var(--bad-soft);color:#FFA29D}
+.c-blue{background:var(--blue-soft);color:#9DB8FF}.c-gold{background:var(--gold-soft);color:var(--gold)}
+
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}
+.bars i{flex:1;background:linear-gradient(180deg,#5B8CFF,#3E64C4);border-radius:4px 4px 2px 2px;min-height:3px;position:relative}
+.bars i.z{background:#25365A}
+.bars i.today{background:linear-gradient(180deg,#FF9A4D,#FF7A1A)}
+.bars.rev{height:130px;gap:10px}
+.bars.rev .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bars.rev .col i{width:100%;flex:none;background:linear-gradient(180deg,#F2C46D,#E8B04A);border-radius:8px 8px 3px 3px}
+.bars.rev .col i.z{background:#25365A}
+.bars.rev .col em{font-style:normal;font-size:.7rem;color:var(--mut);font-weight:700;white-space:nowrap}
+.bars.rev .col strong{font-size:.72rem;font-weight:800;white-space:nowrap}
+.axis{display:flex;justify-content:space-between;color:var(--mut2);font-size:.72rem;font-weight:700;margin-top:6px}
+.total{display:flex;align-items:baseline;gap:8px;margin:2px 0 0}
+.total b{font:800 1.7rem/1 "Bricolage Grotesque",sans-serif}
+.total span{color:var(--mut);font-size:.85rem;font-weight:700}
+
+.meter{height:10px;border-radius:999px;background:#25365A;overflow:hidden;margin:10px 0 6px}
+.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2BB673,#7FE0AE)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{background:var(--card2);border-radius:14px;padding:12px}
+.mini b{display:block;font:800 1.25rem/1.1 "Bricolage Grotesque",sans-serif}
+.mini span{color:var(--mut);font-size:.78rem;font-weight:700}
+
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .av{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:800;flex:none;font-size:.95rem}
+.row .mid{flex:1;min-width:0}
+.row .mid b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .mid span{display:block;color:var(--mut);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .end{text-align:right;flex:none}
+.wa{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:11px;background:rgba(37,211,102,.14);color:#6EE7A0;font-weight:800;font-size:.82rem;text-decoration:none;white-space:nowrap}
+.wa svg{width:15px;height:15px}
+
+/* paiements */
+.pay{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.pay::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--or)}
+.pay .head{display:flex;align-items:flex-start;gap:10px}
+.pay .head .mid{flex:1;min-width:0}
+.pay .head b.name{display:block;font-size:1.05rem}
+.pay .head .when{color:var(--mut);font-size:.8rem}
+.pay .amt{font:800 1.6rem/1 "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.pay .tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:800}
+.tag.wave{background:rgba(29,195,255,.14);color:#7FD8FF}.tag.om{background:rgba(255,121,0,.16);color:#FFB36B}
+.tag.m{background:rgba(255,255,255,.08);color:var(--ink)}.tag.gift{background:var(--gold-soft);color:var(--gold)}
+.pay dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px;font-size:.88rem}
+.pay dt{color:var(--mut)}.pay dd{margin:0;font-weight:700;word-break:break-all}
+.pay .acts{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.tip{display:flex;gap:10px;background:var(--blue-soft);color:#C3D4FF;border-radius:14px;padding:12px 14px;font-size:.86rem;margin-bottom:12px}
+.empty{text-align:center;color:var(--mut);padding:30px 16px}
+.empty .e{font-size:2.4rem;margin-bottom:6px}
+.empty b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:2px}
+
+/* inscrits */
+.search{display:flex;align-items:center;gap:10px;height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);padding:0 14px;margin-bottom:10px}
+.search input{flex:1;background:none;border:0;outline:none;font-size:16px;height:100%}
+.search svg{width:18px;height:18px;color:var(--mut)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;height:36px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:.84rem;color:var(--mut)}
+.filters button[aria-pressed="true"]{background:var(--ink);color:#14213D;border-color:var(--ink)}
+.filters button em{font-style:normal;opacity:.7;margin-left:4px}
+.shop{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.shop .head{display:flex;gap:12px;align-items:flex-start}
+.shop .av{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;flex:none}
+.shop .mid{flex:1;min-width:0}
+.shop .mid b{display:block;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shop .mid span{display:block;color:var(--mut);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shop .mid span.st{display:inline-flex;overflow:visible;margin-right:4px}
+.st{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:800;margin-top:6px}
+.shop .mid .st.trial{background:var(--or-soft);color:var(--or2)}.shop .mid .st.ok{background:var(--ok-soft);color:#7FE0AE}
+.shop .mid .st.bad{background:var(--bad-soft);color:#FFA29D}.shop .mid .st.gold{background:var(--gold-soft);color:var(--gold)}.shop .mid .st.grey{background:rgba(255,255,255,.08);color:var(--mut)}
+.shop .mid .st.new{background:var(--blue-soft);color:#9DB8FF}
+.shop .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.shop .acts .btn{height:34px;border-radius:11px;padding:0 12px;font-size:.82rem}
+
+/* activité */
+.ev{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.ev .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:1.15rem;flex:none}
+.ev .mid{flex:1;min-width:0}
+.ev .mid b{display:block;font-size:.95rem}
+.ev .mid p{margin:2px 0 0;color:var(--mut);font-size:.86rem}
+.ev time{color:var(--mut2);font-size:.75rem;font-weight:700;white-space:nowrap}
+.ev.unread .mid b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--or);margin-left:8px;vertical-align:middle}
+.day{color:var(--mut2);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:6px 2px 4px}
+
+/* réglages */
+.set{display:flex;align-items:center;gap:12px}
+.set .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:1.2rem;flex:none}
+.set .mid{flex:1}
+.set .mid b{display:block}
+.set .mid span{color:var(--mut);font-size:.85rem}
+.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;margin:8px 0;font-size:.9rem;color:#D9DDE8}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:8px;background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:.8rem;flex:none}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:.92rem}
+.kv:first-of-type{border-top:0}
+.kv span{color:var(--mut)}
+
+/* barre d'onglets */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(10,18,38,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + var(--safe-b))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--mut2);font-size:.7rem;font-weight:800;position:relative;border-radius:12px}
+.tabs button svg{width:23px;height:23px}
+.tabs button[aria-current="page"]{color:var(--ink)}
+.tabs button[aria-current="page"] svg{color:var(--or)}
+.tabs .bd{position:absolute;top:1px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--or);color:#14213D;font-size:.68rem;font-weight:900;display:grid;place-items:center;padding:0 5px;border:2px solid #0A1226}
+
+/* fenêtres */
+.scrim{position:fixed;inset:0;background:rgba(4,8,18,.6);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:26px 26px 0 0;padding:22px 18px calc(18px + var(--safe-b));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto;border:1px solid var(--line)}
+.sheet.show{transform:none}
+.sheet h3{font:800 1.3rem/1.15 "Bricolage Grotesque",sans-serif;margin:0 0 8px}
+.sheet p{color:#D3D8E4;margin:0 0 14px}
+.sheet .acts{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,20px);z-index:50;background:#F4EFE6;color:#14213D;font-weight:800;border-radius:14px;padding:12px 16px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center;box-shadow:0 14px 30px -10px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.loading{display:grid;place-items:center;min-height:60vh;color:var(--mut)}
+.skel{background:linear-gradient(90deg,#16233F 25%,#1E2E50 37%,#16233F 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;border-radius:var(--r);height:120px;margin-bottom:12px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+@media (min-width:900px){
+  main{padding-top:24px}
+  .kpis{grid-template-columns:repeat(6,1fr)}
+  .tabs{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:560px;border-radius:22px;border:1px solid var(--line);padding:6px}
+  .toast{bottom:100px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Chargement…</div></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../config.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.0/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   COMPTOIR BOSS : le tableau de bord du patron
+   Connexion avec le compte administrateur de Comptoir.
+   Seule la clé publique (publishable) est utilisée : jamais de clé secrète ici.
+   ===================================================================== */
+const CFG = window.COMPTOIR_CONFIG || {};
+const FN_URL = (CFG.supabaseUrl || '') + '/functions/v1/boss-push';
+const VERSION = '1.1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F = n => Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, '\u00a0') + '\u00a0F';
+const N = n => Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, '\u00a0');
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MOIS_L = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const DAY = 864e5;
+const dateFr = d => { const x = new Date(d); return `${x.getDate()} ${MOIS[x.getMonth()]}${x.getFullYear() !== new Date().getFullYear() ? ' ' + x.getFullYear() : ''}`; };
+const dateLong = d => { const x = new Date(d); return `${x.getDate()} ${MOIS_L[x.getMonth()]} ${x.getFullYear()}`; };
+function ago(d){
+  const s = (Date.now() - new Date(d)) / 1000;
+  if(s < 60) return 'à l’instant';
+  if(s < 3600) return `il y a ${Math.floor(s/60)} min`;
+  if(s < 86400) return `il y a ${Math.floor(s/3600)} h`;
+  if(s < 172800) return 'hier';
+  if(s < 7*86400) return `il y a ${Math.floor(s/86400)} j`;
+  return `le ${dateFr(d)}`;
+}
+const daysLeft = d => Math.ceil((new Date(d) - Date.now()) / DAY);
+const initials = n => (String(n||'?').trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('') || '?').toUpperCase();
+const AVC = ['c-or','c-blue','c-ok','c-gold','c-bad'];
+const avClass = id => AVC[[...String(id||'')].reduce((a,c) => a + c.charCodeAt(0), 0) % AVC.length];
+const waNum = p => { let d = String(p||'').replace(/\D/g,''); if(d.length === 9) d = '221' + d; return d.length >= 11 ? d : ''; };
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const lsGet = (k, d) => { try{ const v = localStorage.getItem(k); return v == null ? d : v; }catch(e){ return d; } };
+const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+
+const IC = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M7 15h3"/></svg>',
+  shops:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>',
+  feed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>',
+  set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.3z"/></svg>',
+};
+function logoTile(size = 36){
+  return `<svg width="${size*.78}" height="${size*.78}" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24) scale(.92) translate(-24 -23)">
+    <path d="M33.81 30.39A11.5 11.5 0 1 1 33.81 15.61" fill="none" stroke="#14213D" stroke-width="7.2" stroke-linecap="round"/>
+    <path d="M15.2 29.5L11.6 41.2L21.8 34.6Z" fill="#14213D" stroke="#14213D" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="24.6" cy="23" r="4.7" fill="#FF7A1A"/></g></svg>`;
+}
+
+/* ---------- connexion à Supabase ---------- */
+/* « Rester connecté » : coché = connexion gardée ; décoché = déconnexion à la fermeture de l'appli */
+const stayOn = () => lsGet('boss-stay', '1') !== '0';
+const AUTH_STORE = {
+  getItem(k){ try{ const v = localStorage.getItem(k); if(v != null) return v; }catch(e){} try{ return sessionStorage.getItem(k); }catch(e){ return null; } },
+  setItem(k, v){ const keep = stayOn(); try{ (keep ? localStorage : sessionStorage).setItem(k, v); }catch(e){} try{ (keep ? sessionStorage : localStorage).removeItem(k); }catch(e){} },
+  removeItem(k){ try{ localStorage.removeItem(k); }catch(e){} try{ sessionStorage.removeItem(k); }catch(e){} },
+};
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'comptoir-boss-auth', storage: AUTH_STORE }
+});
+const ERR = {
+  'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
+  'Email not confirmed': 'Cet e-mail n’est pas encore confirmé.',
+  'INTERDIT': 'Ce compte n’est pas administrateur de Comptoir.',
+  'PAIEMENT_INTROUVABLE': 'Ce paiement n’existe plus.',
+  'DEJA_TRAITE': 'Ce paiement a déjà été traité.',
+  'ABONNEMENT_INVALIDE': 'Ce téléphone n’a pas donné une adresse de notification valide.',
+};
+function errText(e){
+  const m = (e && (e.message || e.error_description || e.msg)) || String(e || '');
+  for(const k in ERR) if(m.includes(k)) return ERR[k];
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Pas de connexion internet. Réessaie dans un instant.';
+  if(/boss_stats|boss_feed|PGRST202|Could not find the function/i.test(m)) return 'SQL_MANQUANT';
+  if(/Registration failed|push service|AbortError|NotAllowedError/i.test(m)) return 'Le téléphone n’a pas pu activer les notifications. Ouvre Comptoir Boss depuis son icône sur l’écran d’accueil, vérifie que les notifications sont autorisées, puis réessaie.';
+  return m || 'Une erreur est survenue.';
+}
+
+/* ---------- état ---------- */
+let USER = null, STATS = null, OV = null, FEED = [], TAB = 'accueil', FILTER = 'tous', QUERY = '', LOADED_AT = 0, BUSY = false, INSTALL = null;
+const TABS = [['accueil','Accueil','home'],['paiements','Paiements','pay'],['inscrits','Inscrits','shops'],['activite','Activité','feed'],['reglages','Réglages','set']];
+
+function toast(m, ms = 2800){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
+function sheet(html){ $('#sheet').innerHTML = html; $('#sheet').classList.add('show'); $('#scrim').classList.add('show'); }
+function closeSheet(){ $('#sheet').classList.remove('show'); $('#scrim').classList.remove('show'); }
+function ask({title, text, ok = 'Oui', cls = 'or', no = 'Annuler'}){
+  return new Promise(res => {
+    sheet(`<h3>${title}</h3><p>${text}</p><div class="acts"><button class="btn ghost" data-ans="0">${no}</button><button class="btn ${cls}" data-ans="1">${ok}</button></div>`);
+    ask.res = res;
+  });
+}
+
+/* ---------- démarrage ---------- */
+async function boot(){
+  const { data } = await sb.auth.getSession();
+  USER = data && data.session ? data.session.user : null;
+  if(!USER) return renderLogin();
+  const h = (location.hash || '').slice(1);
+  if(TABS.some(t => t[0] === h)) TAB = h;
+  renderShell();
+  await load(true);
+  regSW();
+}
+sb.auth.onAuthStateChange((ev, session) => {
+  if(ev === 'SIGNED_OUT'){ USER = null; STATS = OV = null; FEED = []; renderLogin(); }
+  if(ev === 'TOKEN_REFRESHED' && session) USER = session.user;
+});
+
+function renderLogin(msg){
+  $('#app').innerHTML = `<div class="login"><div class="box">
+    <div class="brand"><div class="tile">${logoTile(52)}<span class="crown">👑</span></div><div><b>Comptoir Boss</b><small>Le tableau de bord du patron</small></div></div>
+    <h1>Bon retour, <em>patron.</em></h1>
+    <p class="lead">Inscrits, paiements à valider, chiffres du mois : tout Comptoir dans ta poche.</p>
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <form id="loginForm" autocomplete="on">
+      <label class="field"><span>E-mail du compte administrateur</span><input type="email" name="email" autocomplete="username" required inputmode="email" placeholder="ton@email.com"></label>
+      <label class="field"><span>Mot de passe</span><input type="password" name="password" autocomplete="current-password" required placeholder="••••••••"></label>
+      <label class="stay"><input type="checkbox" name="stay" ${stayOn() ? 'checked' : ''}><span><b>Rester connecté sur cet appareil</b><small>Décoche si ce téléphone n’est pas le tien.</small></span></label>
+      <button class="btn or block" type="submit" style="margin-top:6px;height:52px">Entrer dans le QG</button>
+    </form>
+    <p class="note">C’est le même e-mail et le même mot de passe que ton compte Comptoir.</p>
+  </div></div>`;
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Connexion…';
+    lsSet('boss-stay', f.stay.checked ? '1' : '0');
+    const { data, error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+    if(error){ return renderLogin(errText(error)); }
+    USER = data.user; TAB = 'accueil'; renderShell(); await load(true); regSW();
+  });
+}
+
+function renderShell(){
+  $('#app').innerHTML = `
+    <header class="top"><div class="tile">${logoTile(36)}<span class="crown">👑</span></div>
+      <div><h1 id="ttl">Comptoir Boss</h1><small id="upd">…</small></div><div class="sp"></div>
+      <button class="iconbtn" id="refresh" aria-label="Mettre à jour">${IC.refresh}</button></header>
+    <main id="main"><div class="skel"></div><div class="skel" style="height:90px"></div><div class="skel" style="height:200px"></div></main>
+    <nav class="tabs" id="tabs">${TABS.map(([k, l, i]) => `<button data-tab="${k}" aria-label="${l}">${IC[i]}<span>${l}</span><em class="bd hide" id="bd-${k}"></em></button>`).join('')}</nav>`;
+  setTab(TAB, true);
+}
+
+async function load(first){
+  if(BUSY) return; BUSY = true;
+  const rb = $('#refresh'); if(rb) rb.classList.add('spin');
+  try{
+    const [a, b, c] = await Promise.all([sb.rpc('boss_stats'), sb.rpc('admin_overview'), sb.rpc('boss_feed', { p_limit: 80 })]);
+    const err = a.error || b.error || c.error;
+    if(err) throw err;
+    STATS = a.data; OV = b.data; FEED = c.data || []; LOADED_AT = Date.now();
+    render();
+    badges();
+  }catch(e){
+    const t = errText(e);
+    if(t === ERR.INTERDIT){
+      $('#main').innerHTML = `<div class="card"><h2>Accès réservé au patron</h2><p class="sub">${esc(USER && USER.email)} n’est pas administrateur de Comptoir.</p><button class="btn block" data-logout>Me déconnecter</button></div>`;
+    } else if(t === 'SQL_MANQUANT'){
+      $('#main').innerHTML = `<div class="card"><h2>Encore une étape</h2><p class="sub">Le tableau de bord n’est pas encore installé dans Supabase. Colle le fichier « 1-SQL-BOSS-A-COLLER-DANS-SUPABASE.txt » dans Supabase (SQL Editor), clique sur Run, puis reviens ici.</p><button class="btn or block" data-reload>J’ai collé le SQL, réessayer</button></div>`;
+    } else if(first || !STATS){
+      $('#main').innerHTML = `<div class="card"><h2>Oups</h2><p class="sub">${esc(t)}</p><button class="btn or block" data-reload>Réessayer</button></div>`;
+    } else toast(t);
+  }finally{
+    BUSY = false; const r2 = $('#refresh'); if(r2) r2.classList.remove('spin'); updLabel();
+  }
+}
+function updLabel(){ const u = $('#upd'); if(u) u.textContent = LOADED_AT ? `Mis à jour ${ago(LOADED_AT)}` : 'Hors ligne'; }
+
+function unreadCount(){ const seen = Number(lsGet('boss-seen', '0')); return FEED.filter(e => new Date(e.at).getTime() > seen).length; }
+function badges(){
+  const p = STATS ? STATS.pending_count : 0, u = TAB === 'activite' ? 0 : unreadCount();
+  const set = (k, n) => { const b = $('#bd-' + k); if(!b) return; b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hide', !n); };
+  set('paiements', p); set('activite', u);
+  try{ if(navigator.setAppBadge){ p ? navigator.setAppBadge(p) : navigator.clearAppBadge(); } }catch(e){}
+}
+
+function setTab(k, silent){
+  TAB = k;
+  if(history.replaceState) history.replaceState(null, '', '#' + k);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === k ? 'page' : 'false'));
+  const t = TABS.find(x => x[0] === k); const ttl = $('#ttl'); if(ttl) ttl.textContent = k === 'accueil' ? 'Comptoir Boss' : t[1];
+  if(k === 'activite') lsSet('boss-seen', String(Date.now()));
+  if(!silent || STATS) render();
+  window.scrollTo(0, 0);
+  badges();
+}
+function render(){
+  const m = $('#main'); if(!m) return;
+  if(!STATS || !OV){ return; }
+  m.innerHTML = ({ accueil: viewHome, paiements: viewPay, inscrits: viewShops, activite: viewFeed, reglages: viewSettings })[TAB]();
+  if(TAB === 'reglages') pushStatus();
+  if(TAB === 'inscrits'){ const i = $('#q'); if(i){ i.value = QUERY; i.addEventListener('input', () => { QUERY = i.value; const box = $('#shopList'); if(box) box.innerHTML = shopListHTML(); }); } }
+}
+
+/* ---------- Accueil ---------- */
+function viewHome(){
+  const s = STATS, now = new Date();
+  const mrr = s.paying_active * s.price;
+  const prev = s.revenue_prev_month, cur = s.revenue_month;
+  const pct = prev > 0 ? Math.round((cur - prev) / prev * 100) : null;
+  const trend = pct == null ? (cur > 0 ? '<span class="trend up">▲ premier mois</span>' : '<span class="trend eq">Pas encore d’encaissement</span>')
+    : pct >= 0 ? `<span class="trend up">▲ ${pct} % vs ${MOIS_L[(now.getMonth()+11)%12]}</span>` : `<span class="trend down">▼ ${-pct} % vs ${MOIS_L[(now.getMonth()+11)%12]}</span>`;
+  const conv = s.shops_total ? Math.round(s.converted / s.shops_total * 100) : 0;
+  const days = s.days || [], maxD = Math.max(1, ...days.map(d => d.signups));
+  const sum30 = days.reduce((a, d) => a + d.signups, 0);
+  const bars = days.map((d, i) => `<i class="${d.signups ? '' : 'z'} ${i === days.length-1 ? 'today' : ''}" style="height:${d.signups ? Math.max(8, Math.round(100 * d.signups / maxD)) : 3}%" title="${dateFr(d.d)} : ${d.signups}"></i>`).join('');
+  const months = s.months || [], maxM = Math.max(1, ...months.map(m => m.revenue));
+  const rev = months.map(m => `<div class="col"><strong>${m.revenue ? N(m.revenue/1000) + 'k' : ''}</strong><i class="${m.revenue ? '' : 'z'}" style="height:${m.revenue ? Math.max(6, Math.round(78 * m.revenue / maxM)) : 3}%"></i><em>${MOIS[+m.m.slice(5,7)-1]}</em></div>`).join('');
+  const relance = [...(s.trial_ending||[]).map(x => ({...x, k:'trial'})), ...(s.expiring||[]).map(x => ({...x, k:'exp'}))];
+  const h = now.getHours();
+  return `
+  <div class="hello"><h2>${h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'} patron 👑</h2><p>${JOURS[now.getDay()]} ${dateLong(now)}</p></div>
+  ${s.pending_count ? `<button class="alert" data-tab="paiements"><span class="ic">💰</span><span><b>${s.pending_count} paiement${s.pending_count>1?'s':''} à valider</b><span>${F(s.pending_amount)} en attente de ton OK</span></span><span class="go">›</span></button>`
+    : `<div class="allok">✅ Aucun paiement en attente. Tout est à jour.</div>`}
+  <div class="card hero">
+    <div class="lbl">Encaissé ce mois-ci (abonnements)</div>
+    <div class="big num">${F(cur)}</div>
+    ${trend}
+    <div class="chips">
+      <span class="chip">Aujourd’hui<b>${F(s.revenue_today)}</b></span>
+      <span class="chip">Revenu mensuel garanti<b>${F(mrr)}</b></span>
+      <span class="chip">Depuis le début<b>${F(s.revenue_total)}</b></span>
+    </div>
+  </div>
+  <div class="kpis">
+    <button class="kpi" data-goto="inscrits:nouveaux"><span class="ic c-blue">🆕</span><b>${s.signups_today}</b><span>Inscrits aujourd’hui</span></button>
+    <button class="kpi" data-goto="inscrits:nouveaux"><span class="ic c-blue">📈</span><b>${s.signups_7d}</b><span>Inscrits sur 7 jours</span></button>
+    <button class="kpi" data-goto="inscrits:tous"><span class="ic c-gold">🏪</span><b>${s.shops_total}</b><span>Boutiques au total</span></button>
+    <button class="kpi" data-goto="inscrits:essai"><span class="ic c-or">⏳</span><b>${s.trial_active}</b><span>En essai gratuit</span></button>
+    <button class="kpi" data-goto="inscrits:abonnes"><span class="ic c-ok">✅</span><b>${s.paying_active}</b><span>Abonnés actifs</span></button>
+    <button class="kpi" data-goto="inscrits:relancer"><span class="ic c-bad">⛔</span><b>${s.blocked + s.trial_over}</b><span>À relancer (bloqués)</span></button>
+  </div>
+  <div class="card">
+    <h2>Inscriptions</h2><p class="sub">Les 30 derniers jours</p>
+    <div class="total"><b>${sum30}</b><span>nouvelle${sum30>1?'s':''} boutique${sum30>1?'s':''}</span></div>
+    <div class="bars">${bars}</div>
+    <div class="axis"><span>${days[0] ? dateFr(days[0].d) : ''}</span><span>${days[15] ? dateFr(days[15].d) : ''}</span><span>Aujourd’hui</span></div>
+  </div>
+  <div class="card">
+    <h2>Revenus des abonnements</h2><p class="sub">Les 6 derniers mois, paiements validés</p>
+    <div class="bars rev">${rev}</div>
+  </div>
+  <div class="card">
+    <h2>Conversion</h2><p class="sub">Inscrits qui ont payé au moins une fois</p>
+    <div class="total"><b>${conv} %</b><span>${s.converted} sur ${s.shops_total}</span></div>
+    <div class="meter"><i style="width:${conv}%"></i></div>
+    <div class="two" style="margin-top:12px">
+      <div class="mini"><b>${F(s.price)}</b><span>Prix par mois</span></div>
+      <div class="mini"><b>${s.trial_days} jours</b><span>Essai gratuit</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>À relancer</h2><p class="sub">Essais qui finissent sous 2 jours, abonnements sous 7 jours</p>
+    ${relance.length ? relance.map(x => `<div class="row"><span class="av ${avClass(x.id)}">${esc(initials(x.name))}</span>
+      <span class="mid"><b>${esc(x.name)}</b><span>${x.k === 'trial' ? 'Essai' : 'Abonnement'} : fin ${daysLeft(x.paid_until) <= 0 ? 'aujourd’hui' : `dans ${daysLeft(x.paid_until)} j`} (${dateFr(x.paid_until)})</span></span>
+      <span class="end">${waLink(x.whatsapp, msgFor({name: x.name, paid_until: x.paid_until, active: true, trial: x.k === 'trial'}))}</span></div>`).join('')
+      : '<p class="sub" style="margin:0">Personne à relancer pour l’instant. 👌</p>'}
+  </div>
+  <div class="card">
+    <h2>Activité de tes vendeurs</h2><p class="sub">Ce mois-ci, sur toutes les boutiques</p>
+    <div class="two"><div class="mini"><b>${N(s.orders_month)}</b><span>commandes</span></div><div class="mini"><b>${F(s.gmv_month)}</b><span>de ventes générées</span></div></div>
+  </div>`;
+}
+
+/* ---------- Paiements ---------- */
+function modeTag(m){ return m === 'wave' ? '<span class="tag wave">● Wave</span>' : m === 'om' ? '<span class="tag om">● Orange Money</span>' : `<span class="tag m">${esc(m)}</span>`; }
+function viewPay(){
+  const P = OV.pending || [];
+  const recent = STATS.recent || [];
+  return `
+  ${P.length ? `<div class="tip">💡 <span>Avant de valider, vérifie dans ton appli Wave ou Orange Money que l’argent est bien arrivé, avec la même référence.</span></div>` : ''}
+  ${P.length ? P.map(p => `<div class="pay">
+      <div class="head"><span class="av ${avClass(p.shop_id)}" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800">${esc(initials(p.shop))}</span>
+        <div class="mid"><b class="name">${esc(p.shop)}</b><span class="when">Déclaré ${ago(p.at)}</span></div>
+        <div class="amt">${F(p.amount)}</div></div>
+      <div class="tags">${modeTag(p.mode)}<span class="tag m">${p.months} mois</span>${p.bonus ? `<span class="tag gift">🎁 Parrainé par ${esc(p.parrain || '?')}</span>` : ''}</div>
+      <dl><dt>Référence</dt><dd>${esc(p.ref || '—')}</dd><dt>Payé depuis</dt><dd>${esc(p.payer_phone || '—')}</dd><dt>Boutique</dt><dd>${esc(p.whatsapp || '')}</dd></dl>
+      <div class="acts"><button class="btn bad" data-refuse="${esc(p.id)}">Refuser</button><button class="btn ok" data-validate="${esc(p.id)}">✓ Valider</button></div>
+    </div>`).join('')
+    : `<div class="card empty"><div class="e">🎉</div><b>Aucun paiement à valider</b>Dès qu’une vendeuse déclare un paiement, il arrive ici${STATS.push_devices ? ' et tu reçois une notification' : ''}.</div>`}
+  <div class="card">
+    <h2>Derniers paiements traités</h2><p class="sub">Les 15 derniers</p>
+    ${recent.length ? recent.map(r => `<div class="row"><span class="av ${r.status === 'valide' ? 'c-ok' : 'c-bad'}">${r.status === 'valide' ? '✓' : '✕'}</span>
+      <span class="mid"><b>${esc(r.shop)}</b><span>${r.mode === 'wave' ? 'Wave' : r.mode === 'om' ? 'Orange Money' : esc(r.mode)} · ${r.months} mois · ${r.at ? ago(r.at) : ''}</span></span>
+      <span class="end"><b class="num" style="${r.status === 'valide' ? '' : 'text-decoration:line-through;color:var(--mut)'}">${F(r.amount)}</b></span></div>`).join('')
+      : '<p class="sub" style="margin:0">Aucun paiement traité pour l’instant.</p>'}
+  </div>`;
+}
+
+/* ---------- Inscrits ---------- */
+function shopStatus(s){
+  if(s.exempt) return { cls:'gold', label:'🎁 Offert' };
+  if(!s.paid_until) return { cls:'grey', label:'Pas encore activé' };
+  const left = daysLeft(s.paid_until);
+  if(s.active && s.trial) return { cls:'trial', label:`⏳ Essai · ${left <= 1 ? 'dernier jour' : `reste ${left} j`}` };
+  if(s.active) return { cls:'ok', label:`✓ Abonné · jusqu’au ${dateFr(s.paid_until)}` };
+  if(s.trial) return { cls:'bad', label:`Essai terminé le ${dateFr(s.paid_until)}` };
+  return { cls:'bad', label:`⛔ Bloqué depuis le ${dateFr(s.paid_until)}` };
+}
+function msgFor(s){
+  const n = s.name, intro = 'Bonjour 👋 C’est EL THIAM, de Comptoir.';
+  const prix = `${F(STATS.price)} par mois (ou ${F(STATS.price12)} les 12 mois), à payer par Wave ou Orange Money depuis l’appli`;
+  if(s.exempt) return `${intro} Tout se passe bien avec « ${n} » ?`;
+  if(s.active && s.trial && daysLeft(s.paid_until) > 2) return `${intro} Bienvenue ! Ta boutique « ${n} » est prête. Si tu as la moindre question pour démarrer, écris-moi ici.`;
+  if(s.active && s.trial) return `${intro} Ta semaine gratuite pour « ${n} » se termine le ${dateFr(s.paid_until)}. Pour continuer : ${prix}. Je reste dispo si tu as une question.`;
+  if(s.active) return `${intro} Petit rappel : l’abonnement de « ${n} » se termine le ${dateFr(s.paid_until)}. Pense à payer ${F(STATS.price)} avant, depuis l’appli, pour ne pas être bloqué. Merci !`;
+  if(s.trial) return `${intro} Ta semaine gratuite pour « ${n} » est terminée. Pour continuer : ${prix}. Tes commandes et tes produits sont gardés.`;
+  return `${intro} L’abonnement de « ${n} » est terminé. Pour réactiver : ${prix}. Tes commandes et tes produits sont gardés.`;
+}
+function waLink(phone, text){
+  const n = waNum(phone); if(!n) return '<span class="sub" style="font-size:.78rem;margin:0">Pas de WhatsApp</span>';
+  return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(text)}">${IC.wa}WhatsApp</a>`;
+}
+const FILTERS = [
+  ['tous','Tous', () => true],
+  ['nouveaux','Nouveaux (7 j)', s => Date.now() - new Date(s.created_at) < 7*DAY],
+  ['essai','En essai', s => s.active && s.trial && !s.exempt],
+  ['abonnes','Abonnés', s => s.active && !s.trial && !s.exempt],
+  ['relancer','À relancer', s => !s.exempt && (!s.active || (s.trial && s.paid_until && daysLeft(s.paid_until) <= 2))],
+  ['offerts','Offerts', s => s.exempt],
+];
+function shopListHTML(){
+  const f = FILTERS.find(x => x[0] === FILTER) || FILTERS[0];
+  const q = QUERY.trim().toLowerCase();
+  const list = (OV.shops || []).filter(f[2]).filter(s => !q || [s.name, s.email, s.whatsapp, s.slug].some(v => String(v||'').toLowerCase().includes(q)));
+  if(!list.length) return `<div class="card empty"><div class="e">🔎</div><b>Personne ici</b>${q ? 'Aucune boutique ne correspond à ta recherche.' : 'Aucune boutique dans ce filtre.'}</div>`;
+  return list.map(s => { const st = shopStatus(s); const isNew = Date.now() - new Date(s.created_at) < 2*DAY;
+    return `<div class="shop"><div class="head"><span class="av ${avClass(s.id)}">${esc(initials(s.name))}</span>
+      <div class="mid"><b>${esc(s.name)}</b><span>${esc(s.email || '')}</span><span>Inscrit ${ago(s.created_at)}${s.filleuls ? ` · ${s.filleuls} filleul${s.filleuls>1?'s':''}` : ''}</span>
+      <span class="st ${st.cls}">${st.label}</span>${isNew ? ' <span class="st new">Nouveau</span>' : ''}</div></div>
+      <div class="acts">${waLink(s.whatsapp, msgFor(s))}
+        ${s.slug ? `<a class="btn sm" target="_blank" rel="noopener" href="../?b=${encodeURIComponent(s.slug)}">Voir la boutique</a>` : ''}
+        ${s.exempt ? '' : `<button class="btn sm" data-extend="${esc(s.id)}" data-name="${esc(s.name)}">+1 mois</button>`}</div></div>`; }).join('');
+}
+function viewShops(){
+  const all = OV.shops || [];
+  return `<label class="search">${IC.search}<input id="q" type="search" placeholder="Boutique, e-mail ou numéro" autocomplete="off"></label>
+  <div class="filters">${FILTERS.map(([k, l, fn]) => `<button data-filter="${k}" aria-pressed="${FILTER === k}">${l}<em>${all.filter(fn).length}</em></button>`).join('')}</div>
+  <div id="shopList">${shopListHTML()}</div>`;
+}
+
+/* ---------- Activité ---------- */
+function viewFeed(){
+  if(!FEED.length) return `<div class="card empty"><div class="e">🔔</div><b>Pas encore d’activité</b>Les nouvelles inscriptions et les paiements déclarés apparaîtront ici.</div>`;
+  const seen = Number(lsGet('boss-seen-prev', '0'));
+  const ic = k => k === 'paiement' ? ['💰','c-or'] : k === 'inscrit' ? ['🎉','c-blue'] : ['🔔','c-gold'];
+  let last = '', out = '';
+  for(const e of FEED){
+    const d = new Date(e.at), key = d.toDateString();
+    const lab = key === new Date().toDateString() ? 'Aujourd’hui' : key === new Date(Date.now() - DAY).toDateString() ? 'Hier' : `${JOURS[d.getDay()]} ${dateFr(d)}`;
+    if(key !== last){ if(last) out += '</div>'; out += `<div class="day">${lab}</div><div class="card" style="padding:4px 16px">`; last = key; }
+    const [emo, cls] = ic(e.kind);
+    out += `<div class="ev ${d.getTime() > seen ? 'unread' : ''}"><span class="ic ${cls}">${emo}</span><div class="mid"><b>${esc(e.title.replace(/^\S+\s/, ''))}</b><p>${esc(e.body)}</p></div><time>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</time></div>`;
+  }
+  return out + '</div>';
+}
+
+/* ---------- Réglages ---------- */
+function viewSettings(){
+  const ios = IS_IOS, sa = STANDALONE();
+  return `
+  <div class="card"><div class="set"><span class="ic c-or">🔔</span><div class="mid"><b>Notifications</b><span id="pushTxt">Vérification…</span></div></div>
+    <div id="pushActs" style="display:grid;gap:8px;margin-top:14px"></div>
+    <div id="pushDiag" style="margin-top:12px"></div>
+    ${ios && !sa ? `<div class="tip" style="margin:12px 0 0">📱 <span>Sur iPhone, les notifications marchent seulement depuis l’icône sur l’écran d’accueil. Fais d’abord l’étape « Installer sur ton téléphone » ci-dessous, ouvre Comptoir Boss depuis l’icône, puis reviens ici.</span></div>` : ''}
+  </div>
+  <div class="card"><div class="set"><span class="ic c-blue">📲</span><div class="mid"><b>Installer sur ton téléphone</b><span>${sa ? 'C’est fait : tu utilises l’appli installée. ✓' : 'Pour l’ouvrir comme une vraie appli, avec son icône.'}</span></div></div>
+    ${sa ? '' : INSTALL ? `<button class="btn or block" data-install style="margin-top:14px">Installer Comptoir Boss</button>` :
+      ios ? `<ol class="steps"><li>Ouvre cette page dans Safari.</li><li>Touche le bouton Partager (le carré avec une flèche ⬆️).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li></ol>`
+          : `<ol class="steps"><li>Ouvre cette page dans Chrome.</li><li>Touche le menu ⋮ en haut à droite.</li><li>Choisis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).</li></ol>`}
+  </div>
+  <div class="card"><h2>Offre en cours</h2><p class="sub">Réglée dans Supabase</p>
+    <div class="kv"><span>Prix par mois</span><b>${F(STATS.price)}</b></div>
+    <div class="kv"><span>Prix 12 mois</span><b>${F(STATS.price12)}</b></div>
+    <div class="kv"><span>Essai gratuit</span><b>${STATS.trial_days} jours</b></div>
+  </div>
+  <div class="card"><h2>Compte</h2>
+    <div class="kv"><span>Connecté avec</span><b style="max-width:62%;overflow:hidden;text-overflow:ellipsis">${esc(USER && USER.email)}</b></div>
+    <div class="kv"><span>Rester connecté</span><b>${stayOn() ? 'Oui, sur cet appareil' : 'Non (déconnexion à la fermeture)'}</b></div>
+    <div class="kv"><span>Version</span><b>Comptoir Boss ${VERSION}</b></div>
+    <button class="btn bad block" data-logout style="margin-top:12px">Me déconnecter</button>
+  </div>`;
+}
+
+/* ---------- Notifications push ---------- */
+let SWREG = null;
+async function regSW(){
+  if(!('serviceWorker' in navigator)) return null;
+  try{ SWREG = await navigator.serviceWorker.register('sw.js', { scope: './' }); }catch(e){ SWREG = null; }
+  return SWREG;
+}
+function b64ToU8(s){ const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function currentSub(){
+  try{ const reg = SWREG || await navigator.serviceWorker.getRegistration('./'); return reg && reg.pushManager ? await reg.pushManager.getSubscription() : null; }catch(e){ return null; }
+}
+async function pushDiag(){
+  const box = $('#pushDiag'); if(!box) return;
+  let fn = 'wait';
+  try{ const r = await fetch(FN_URL + '?key=1', { cache: 'no-store' }); const j = await r.json().catch(() => ({}));
+    fn = r.ok && j.publicKey ? 'ok' : r.status === 401 ? 'jwt' : r.status === 404 ? 'absent' : 'err'; }catch(e){ fn = 'net'; }
+  const L = {
+    ok: ['✅', 'Serveur de notifications : prêt'],
+    jwt: ['⚠️', 'Dans Supabase, coupe la vérification JWT de la fonction « boss-push » (mode d’emploi, étape 2)'],
+    absent: ['⚠️', 'La fonction « boss-push » n’est pas encore installée dans Supabase (mode d’emploi, étape 2)'],
+    err: ['⚠️', 'La fonction « boss-push » répond avec une erreur : vérifie l’étape 2 du mode d’emploi'],
+    net: ['⚠️', 'Impossible de joindre le serveur de notifications (connexion ?)'],
+  }[fn];
+  const db = STATS && STATS.push_ready ? ['✅', 'Supabase prêt à prévenir'] : ['⚠️', 'Supabase ne peut pas encore prévenir : relance le SQL (mode d’emploi, étape 1)'];
+  box.innerHTML = [db, L].map(([i, t]) => `<div class="kv" style="justify-content:flex-start;gap:10px;font-size:.84rem"><span style="color:inherit">${i}</span><span>${t}</span></div>`).join('');
+}
+async function pushStatus(){
+  pushDiag();
+  const txt = $('#pushTxt'), acts = $('#pushActs'); if(!txt) return;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if(!supported){
+    txt.textContent = IS_IOS && !STANDALONE() ? 'Installe d’abord l’appli sur l’écran d’accueil.' : 'Ce navigateur ne gère pas les notifications.';
+    acts.innerHTML = ''; return;
+  }
+  if(Notification.permission === 'denied'){
+    txt.textContent = 'Bloquées. Autorise-les dans les réglages du téléphone (Notifications > Comptoir Boss), puis reviens ici.';
+    acts.innerHTML = ''; return;
+  }
+  const sub = await currentSub();
+  if(sub && Notification.permission === 'granted'){
+    txt.textContent = `Activées sur ce téléphone ✓${STATS && STATS.push_devices > 1 ? ` (${STATS.push_devices} appareils au total)` : ''}`;
+    acts.innerHTML = `<button class="btn or block" data-pushtest>Envoyer une notification de test</button><button class="btn ghost block" data-pushoff>Couper sur ce téléphone</button>`;
+  } else {
+    txt.textContent = 'Reçois une alerte à chaque nouvelle inscription et chaque paiement à valider.';
+    acts.innerHTML = `<button class="btn or block" data-pushon>Activer les notifications</button>`;
+  }
+}
+async function pushOn(btn){
+  btn.disabled = true; btn.textContent = 'Activation…';
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ toast('Tu n’as pas autorisé les notifications.'); return pushStatus(); }
+    const reg = SWREG || await regSW(); if(!reg) throw new Error('SW');
+    await navigator.serviceWorker.ready;
+    let key;
+    try{ const r = await fetch(FN_URL + '?key=1'); const j = await r.json(); key = j.publicKey; }catch(e){}
+    if(!key){ toast('La fonction « boss-push » n’est pas encore installée dans Supabase (étape 2 du mode d’emploi).', 5200); return pushStatus(); }
+    let sub = await reg.pushManager.getSubscription();
+    if(sub){ try{ await sub.unsubscribe(); }catch(e){} }
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+    const j = sub.toJSON();
+    const { error } = await sb.rpc('boss_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
+    if(error) throw error;
+    toast('Notifications activées ✓ Envoie un test pour vérifier.');
+    if(STATS) STATS.push_devices = Math.max(1, STATS.push_devices || 0);
+  }catch(e){ toast(e && e.message === 'SW' ? 'Impossible d’activer ici. Ouvre l’appli installée.' : errText(e), 4200); }
+  pushStatus();
+}
+async function pushTest(btn){
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  const { data, error } = await sb.rpc('boss_test_push');
+  if(error){ toast(errText(error)); }
+  else if(data && data.push_ready === false){ toast('Supabase ne peut pas encore envoyer : relance le SQL du mode d’emploi (étape 1).', 5000); }
+  else toast('Test envoyé : la notification arrive dans quelques secondes. 🔔', 4000);
+  btn.disabled = false; btn.textContent = 'Envoyer une notification de test';
+  setTimeout(() => load(), 4000);
+}
+async function pushOff(btn){
+  btn.disabled = true;
+  const sub = await currentSub();
+  if(sub){ await sb.rpc('boss_push_remove', { p_endpoint: sub.endpoint }); try{ await sub.unsubscribe(); }catch(e){} }
+  toast('Notifications coupées sur ce téléphone.');
+  pushStatus();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button, a, .scrim'); if(!t) return;
+  if(t.id === 'scrim'){ closeSheet(); if(ask.res){ ask.res(false); ask.res = null; } return; }
+  if(t.dataset.ans != null){ closeSheet(); if(ask.res){ ask.res(t.dataset.ans === '1'); ask.res = null; } return; }
+  if(t.dataset.tab){ return setTab(t.dataset.tab); }
+  if(t.dataset.goto){ const [tab, f] = t.dataset.goto.split(':'); FILTER = f || 'tous'; QUERY = ''; return setTab(tab); }
+  if(t.dataset.filter){ FILTER = t.dataset.filter; document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === FILTER)); const box = $('#shopList'); if(box) box.innerHTML = shopListHTML(); return; }
+  if(t.id === 'refresh' || t.dataset.reload != null){ return load(); }
+  if(t.dataset.logout != null){ await sb.auth.signOut(); return; }
+  if(t.dataset.install != null && INSTALL){ INSTALL.prompt(); INSTALL = null; return; }
+  if(t.dataset.pushon != null) return pushOn(t);
+  if(t.dataset.pushtest != null) return pushTest(t);
+  if(t.dataset.pushoff != null) return pushOff(t);
+  if(t.dataset.validate){
+    const p = (OV.pending || []).find(x => x.id === t.dataset.validate); if(!p) return;
+    const ok = await ask({ title: 'Valider ce paiement ?', ok: '✓ Oui, valider', cls: 'ok',
+      text: `« ${esc(p.shop)} » · <b>${F(p.amount)}</b> par ${p.mode === 'wave' ? 'Wave' : 'Orange Money'} (réf. ${esc(p.ref || '—')}).<br>L’abonnement sera prolongé de ${p.months} mois.${p.bonus ? ' Le parrain et la filleule gagnent chacun 1 mois offert.' : ''}` });
+    if(!ok) return;
+    t.disabled = true;
+    const { data, error } = await sb.rpc('admin_decide_payment', { p_id: p.id, p_ok: true });
+    if(error){ t.disabled = false; return toast(errText(error)); }
+    toast(`Paiement validé ✓ « ${p.shop} » est abonné jusqu’au ${data && data.paid_until ? dateFr(data.paid_until) : '…'}${data && data.bonus ? ' (+ bonus parrainage)' : ''}`, 4200);
+    return load();
+  }
+  if(t.dataset.refuse){
+    const p = (OV.pending || []).find(x => x.id === t.dataset.refuse); if(!p) return;
+    const ok = await ask({ title: 'Refuser ce paiement ?', ok: 'Oui, refuser', cls: 'bad',
+      text: `« ${esc(p.shop)} » · ${F(p.amount)} (réf. ${esc(p.ref || '—')}).<br>Refuse seulement si l’argent n’est pas arrivé. La vendeuse devra refaire sa déclaration.` });
+    if(!ok) return;
+    t.disabled = true;
+    const { error } = await sb.rpc('admin_decide_payment', { p_id: p.id, p_ok: false });
+    if(error){ t.disabled = false; return toast(errText(error)); }
+    toast('Paiement refusé.'); return load();
+  }
+  if(t.dataset.extend){
+    const ok = await ask({ title: 'Ajouter 1 mois ?', ok: 'Oui, ajouter 1 mois',
+      text: `« ${esc(t.dataset.name)} » reçoit 1 mois d’abonnement en plus. À faire seulement si tu as reçu le paiement en main propre.` });
+    if(!ok) return;
+    t.disabled = true;
+    const { data, error } = await sb.rpc('admin_extend', { p_shop: t.dataset.extend, p_months: 1 });
+    if(error){ t.disabled = false; return toast(errText(error)); }
+    toast(`1 mois ajouté ✓ Abonné jusqu’au ${data ? dateFr(data) : '…'}`); return load();
+  }
+});
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if(USER && TABS.some(t => t[0] === h) && h !== TAB) setTab(h); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; if(TAB === 'reglages') render(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && USER && Date.now() - LOADED_AT > 20000){ lsSet('boss-seen-prev', lsGet('boss-seen', '0')); load(); } });
+setInterval(() => { updLabel(); if(!document.hidden && USER && Date.now() - LOADED_AT > 60000) load(); }, 15000);
+if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ev => { if(ev.data && ev.data.type === 'boss-push' && USER) load(); });
+lsSet('boss-seen-prev', lsGet('boss-seen', '0'));
+boot();
+</script>
+</body>
+</html>
